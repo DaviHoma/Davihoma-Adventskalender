@@ -1,7 +1,6 @@
-// Hier die beiden Werte aus Supabase eintragen (Project Settings > API Keys).
-// Der "Publishable key" (sb_publishable_...) ist dafür gedacht, öffentlich zu sein.
+// Verbindung zu Supabase. Der "Publishable key" ist dafür gedacht, öffentlich zu sein.
 // NIEMALS den "Secret key" oder "service_role" hier eintragen!
 window.DHC_CONFIG = {
-  url: 'https://DEIN-PROJEKT.supabase.co',
-  anonKey: 'sb_publishable_DEIN_SCHLUESSEL'
+  url: 'https://hoptumanhcyuoahjhtyf.supabase.co',
+  anonKey: 'sb_publishable_-Rwh1-Sg1SzQlND-sLK8Ew_OMs7ZaXz'
 };
