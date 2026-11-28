@@ -49,7 +49,7 @@ function soc() {
     instagram: `<svg ${a} ${st}><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>` };
   $('#soc').innerHTML = [['discord', 'Discord'], ['twitch', 'Twitch'], ['instagram', 'Instagram'], ['kicktipp', 'Kicktipp']].filter(x => S.links[x[0]]).map(x => `<a class="sl" href="${esc(S.links[x[0]])}" target="_blank" rel="noopener noreferrer">${ic[x[0]]}${x[1]}</a>`).join('');
 }
-async function go(v) { view = v; await render(); }
+async function go(v) { view = v; try { await render(); } catch (e) { showErr(e); } }
 async function render() {
   await load(); const a = $('#app');
   const needUser = ['cal', 'code', 'shop', 'acc'].includes(view);
@@ -148,5 +148,9 @@ const cv = $('#snow'), cx = cv.getContext('2d'), fl = [];
 function rs() { cv.width = innerWidth; cv.height = innerHeight; } rs(); addEventListener('resize', rs);
 for (let i = 0; i < 70; i++) fl.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 3, v: .4 + Math.random() * 1.2 });
 (function a() { cx.clearRect(0, 0, cv.width, cv.height); cx.fillStyle = 'rgba(255,255,255,.8)'; fl.forEach(f => { f.y += f.v; f.x += Math.sin(f.y / 40) * .4; if (f.y > cv.height) { f.y = -5; f.x = Math.random() * cv.width; } cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 7); cx.fill(); }); requestAnimationFrame(a); })();
-render().then(() => { skew = S.serverTime - Date.now(); });
+function showErr(e) {
+  const m = (e && e.message) ? e.message : String(e);
+  $('#app').innerHTML = `<div class="box" style="max-width:640px;margin:30px auto"><h2>⚠️ Verbindung fehlgeschlagen</h2><p>Die Seite kann die Datenbank nicht erreichen. Fehlermeldung:</p><p style="background:#2a0810;padding:10px;border-radius:8px;word-break:break-word">${esc(m)}</p><p class="note">Bitte mache einen Screenshot dieser Meldung. Häufige Ursachen: Die Datei setup.sql wurde in Supabase noch nicht ausgeführt, oder die Zugangsdaten in config.js stimmen nicht.</p></div>`;
+}
+render().then(() => { skew = S.serverTime - Date.now(); }).catch(showErr);
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_IN' && !ME) render(); if (ev === 'SIGNED_OUT') { ME = null; ADM = null; view = 'home'; render(); } });
