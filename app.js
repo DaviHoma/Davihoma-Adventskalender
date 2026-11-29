@@ -1,7 +1,7 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let S = null, ME = null, ADM = null, view = 'home', drag = null;
+let S = null, ME = null, ADM = null, view = 'home', drag = null, showHist = false;
 const sb = window.supabase.createClient(window.DHC_CONFIG.url, window.DHC_CONFIG.anonKey);
 async function rpc(fn, args) {
   const { data, error } = await sb.rpc(fn, args || {});
@@ -23,6 +23,9 @@ async function api(p, body) {
     case 'admin/shop': return rpc('admin_save_shop', { p_items: body.items });
     case 'admin/config': return rpc('admin_set_config', { p_cfg: body });
     case 'admin/order': return rpc('admin_mark_order', { p_id: body.id, p_done: !!body.done });
+    case 'admin/users': return rpc('admin_users', { p_q: body.q || '' });
+    case 'admin/refund': return rpc('admin_refund_order', { p_id: body.id });
+    case 'admin/setcoins': return rpc('admin_set_coins', { p_name: body.name, p_coins: body.coins, p_reason: body.reason });
     case 'admin/grant': return rpc('admin_grant', { p_name: body.name, p_amount: body.amount, p_reason: body.reason });
   }
   throw new Error('Unbekannte Anfrage');
@@ -116,6 +119,8 @@ async function copyText(t) {
 async function vMod(a) {
   const D = await api('admin/data'), L = D.cfg.links, shop = S.shop.map(s => ({ ...s }));
   const rows = () => shop.map((s, i) => `<div class="grid2 srow" data-row="${i}"><div style="display:flex;gap:6px;align-items:center"><span data-hd title="Gedrückt halten und ziehen" style="cursor:grab;font-size:1.5rem;padding:0 6px;user-select:none">☰</span><button class="ghost" data-mv="${i}:-1">▲</button><button class="ghost" data-mv="${i}:1">▼</button></div><input data-si="${i}" data-f="icon" value="${esc(s.icon)}" maxlength="8"><input data-si="${i}" data-f="name" value="${esc(s.name)}" maxlength="60"><input data-si="${i}" data-f="price" type="number" min="0" value="${s.price}"><button class="ghost" data-sd="${i}">Löschen</button></div>`).join('');
+  const openOrders = D.orders.filter(o => !o.done && !o.refunded), histOrders = D.orders.filter(o => o.done || o.refunded);
+  const orow = (o, h) => `<div class="row"><span>${esc(o.user)}: ${esc(o.item)} (${o.price})<br><small>${fmt(o.at)}${o.refunded ? ' · ↩ erstattet' : (o.done ? ' · ✓ erledigt' : '')}</small></span><span>${h ? '' : `<button data-od="${o.id}">Erledigt</button> `}${o.refunded ? '' : `<button class="ghost" data-rf="${o.id}|${esc(o.user)}|${o.price}">Erstatten</button>`}</span></div>`;
   a.innerHTML = `<div class="box"><h2>🛠️ Gutschein erstellen</h2><div class="grid2"><div><label>Code (leer = automatisch)</label><input id="gc" maxlength="32"></div><div><label>Wert (leer = zufällig 50–500)</label><input id="gv" type="number" min="1"></div><div><label>Gültig (Minuten, 0 = unbegrenzt)</label><input id="ge" type="number" min="0" value="10"></div><div><label>Max. Einlösungen (1 = nur der Schnellste)</label><input id="gm" type="number" min="1" value="1"></div></div><br><button id="mk">Code erstellen</button><div class="msg" id="mm"></div></div>
   <div class="box"><h2>Nächster Drop</h2><div class="grid2"><button data-h="6">in 6 Std.</button><button data-h="8">in 8 Std.</button><button data-h="0" class="ghost">Zurücksetzen</button></div></div>
   <div class="box"><h2>🎁 Adventskalender befüllen</h2><p class="note">Leer = zufällig 50–500 (wird beim ersten Öffnen gewürfelt). Bereits geöffnete Türchen bleiben unverändert.</p><div class="grid2">${Array.from({ length: 24 }, (_, i) => `<div><label>Türchen ${i + 1}</label><input type="number" min="1" data-dv="${i + 1}" value="${D.doors[i + 1] ?? ''}"></div>`).join('')}</div><br><button id="dvs">Türchen speichern</button></div>
@@ -123,10 +128,12 @@ async function vMod(a) {
   <div class="box"><h2>⚙️ Einstellungen</h2><div class="grid2"><div><label>Name der Währung</label><input id="cn" value="${esc(D.cfg.currency)}" maxlength="20"></div><div><label>Jahr des Kalenders</label><input id="cy" type="number" value="${D.cfg.year}"></div></div>
   <label>Discord-Einladungslink</label><input id="ld" value="${esc(L.discord)}"><label>Instagram</label><input id="li" value="${esc(L.instagram)}"><label>Twitch</label><input id="lt" value="${esc(L.twitch)}"><label>Kicktipp-Runde</label><input id="lkt" value="${esc(L.kicktipp)}"><p class="note">Nur Adressen mit https://. Leer = Symbol wird ausgeblendet.</p>
   <label style="display:inline"><input type="checkbox" id="ts" style="width:auto" ${D.cfg.test ? 'checked' : ''}> Testmodus (alle Türchen offen)</label><br><br><button id="cs">Einstellungen speichern</button></div>
-  <div class="box"><h2>👥 Nutzer (${D.users})</h2><div class="grid2"><div><label>Nutzername</label><input id="un" maxlength="25"></div><div><label>Coins (+/−)</label><input id="ua" type="number"></div><div><label>Grund</label><input id="ur" maxlength="80" value="Bonus"></div></div><br><button id="ug">Coins buchen</button>
-  <h3>Top 15</h3>${D.top.map(t => `<div class="row"><span>${esc(t.name)}</span><b>${t.coins}</b></div>`).join('') || 'Noch keine Nutzer.'}</div>
+  <div class="box"><h2>👥 Nutzer &amp; Coins (${D.users})</h2><div style="display:flex;gap:8px"><input id="uq" placeholder="Name suchen (leer = Top 15)" maxlength="25"><button id="us" style="white-space:nowrap">Suchen</button></div><div id="ulist" style="margin:10px 0"></div>
+  <div class="grid2"><div><label>Nutzername</label><input id="un" maxlength="25"></div><div><label>Betrag / Wert</label><input id="ua" type="number"></div><div><label>Grund</label><input id="ur" maxlength="80" value="Korrektur"></div></div><br>
+  <button id="ug">Betrag buchen (+/−)</button> <button class="ghost" id="ust">Coins auf diesen Wert setzen</button>
+  <p class="note">„Buchen“ addiert oder zieht ab (z. B. −500 bei einem Fehlkauf). „Setzen“ legt den Stand genau auf den Wert fest. Alles wird im Verlauf der Person eingetragen.</p></div>
   <div class="box"><h2>Codes</h2>${D.codes.map(c => `<div class="row"><span><b>${esc(c.code)}</b> · ${c.value} · ${c.used}/${c.max}<br><small>${c.expires ? 'bis ' + fmt(c.expires) : 'unbegrenzt'}${c.first ? ' · Erster: ' + esc(c.first) : ''}</small></span><span><button data-cp="${esc(c.code)}|${c.max}|${c.expires || 0}">Kopieren</button> <button class="ghost" data-del="${esc(c.code)}">Löschen</button></span></div>`).join('') || 'Noch keine Codes.'}</div>
-  <div class="box"><h2>Shop-Bestellungen</h2>${D.orders.map(o => `<div class="row"><span>${esc(o.user)}: ${esc(o.item)} (${o.price})<br><small>${fmt(o.at)}</small></span><button class="${o.done ? 'ghost' : ''}" data-od="${o.id}:${o.done ? 0 : 1}">${o.done ? 'Erledigt ✓' : 'Erledigt?'}</button></div>`).join('') || 'Keine Bestellungen.'}</div>
+  <div class="box"><h2>Shop-Bestellungen (${openOrders.length} offen)</h2>${openOrders.map(o => orow(o, false)).join('') || 'Keine offenen Bestellungen. 🎉'}<br><button class="ghost" id="hist">${showHist ? 'Erledigte ausblenden' : 'Erledigte anzeigen (' + histOrders.length + ')'}</button>${showHist ? histOrders.map(o => orow(o, true)).join('') : ''}</div>
   <button class="ghost" id="bk">← Zurück</button>`; bk();
   const again = async msg => { await render(); if (msg) toast(msg); }, V = id => $(id).value;
   $('#mk').onclick = async () => { const mins = +V('#ge') || 0, max = +V('#gm') || 1; const r = await act(() => api('admin/code', { code: V('#gc'), value: V('#gv'), minutes: mins, max })); if (r) { await again(); const msg = dropMsg(r.code, max, mins ? Date.now() + mins * 6e4 : 0); $('#mm').innerHTML = `✅ <b>${esc(r.code)}</b> (${r.value} ${cur()}) ist live. Nachricht zum Posten:<pre id="dm" style="white-space:pre-wrap;background:#2a0810;padding:10px;border-radius:8px;font-weight:normal"></pre><button id="dmc">Nachricht kopieren</button>`; $('#dm').textContent = msg; $('#dmc').onclick = () => copyText(msg); } };
@@ -148,10 +155,17 @@ async function vMod(a) {
   $('#sp1').onclick = () => { rd(); shop.sort((x, y) => x.price - y.price); redraw(); }; $('#sp2').onclick = () => { rd(); shop.sort((x, y) => y.price - x.price); redraw(); };
   $('#ss').onclick = async () => { rd(); if (await act(() => api('admin/shop', { items: shop.map(s => ({ id: s.id ?? null, icon: s.icon, name: s.name, price: s.price })) }), 'Shop gespeichert ✓')) again(); };
   $('#cs').onclick = async () => { if (await act(() => api('admin/config', { currency: V('#cn'), year: +V('#cy'), test: $('#ts').checked, links: { discord: V('#ld'), instagram: V('#li'), twitch: V('#lt'), kicktipp: V('#lkt') } }), 'Einstellungen gespeichert ✓')) again(); };
+  const showUsers = list => { $('#ulist').innerHTML = list.map(t => `<div class="row"><span>${esc(t.name)}</span><span><b>${t.coins}</b> <button class="ghost" data-pick="${esc(t.name)}">Wählen</button></span></div>`).join('') || 'Keine Treffer.'; document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { $('#un').value = b.dataset.pick; $('#ua').focus(); }); };
+  showUsers(D.top);
+  const search = async () => { const r = await act(() => api('admin/users', { q: V('#uq') })); if (r) showUsers(r); };
+  $('#us').onclick = search; $('#uq').onkeydown = e => { if (e.key === 'Enter') search(); };
+  $('#ust').onclick = async () => { if (!confirm(`Coins von ${V('#un')} auf ${V('#ua')} setzen?`)) return; if (await act(() => api('admin/setcoins', { name: V('#un'), coins: +V('#ua'), reason: V('#ur') }), 'Coins gesetzt ✓')) again(); };
   $('#ug').onclick = async () => { if (await act(() => api('admin/grant', { name: V('#un'), amount: +V('#ua'), reason: V('#ur') }), 'Gebucht ✓')) again(); };
   document.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => { const q = b.dataset.cp.split('|'); copyText(dropMsg(q[0], +q[1], +q[2])); });
   document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (confirm('Code ' + b.dataset.del + ' löschen?') && await act(() => api('admin/code/delete', { code: b.dataset.del }), 'Gelöscht ✓')) again(); });
-  document.querySelectorAll('[data-od]').forEach(b => b.onclick = async () => { const q = b.dataset.od.split(':'); if (await act(() => api('admin/order', { id: +q[0], done: q[1] === '1' }))) again(); });
+  document.querySelectorAll('[data-od]').forEach(b => b.onclick = async () => { if (await act(() => api('admin/order', { id: +b.dataset.od, done: true }), 'Als erledigt markiert ✓')) again(); });
+  document.querySelectorAll('[data-rf]').forEach(b => b.onclick = async () => { const q = b.dataset.rf.split('|'); if (!confirm(`${q[2]} Coins an ${q[1]} zurückbuchen und die Bestellung abschließen?`)) return; if (await act(() => api('admin/refund', { id: +q[0] }), 'Erstattet ✓')) again(); });
+  if ($('#hist')) $('#hist').onclick = () => { showHist = !showHist; again(); };
 }
 // Schneefall
 const cv = $('#snow'), cx = cv.getContext('2d'), fl = [];
