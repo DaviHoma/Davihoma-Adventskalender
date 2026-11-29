@@ -1,0 +1,17 @@
+name: Supabase wach halten
+on:
+  schedule:
+    - cron: '17 6 */3 * *'
+  workflow_dispatch: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Datenbank anpingen
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: |
+          curl -fsS -X POST "$SUPABASE_URL/rest/v1/rpc/public_state" \
+            -H "apikey: $SUPABASE_KEY" -H "Content-Type: application/json" -d '{}' > /dev/null
+          echo "Ping erfolgreich"
