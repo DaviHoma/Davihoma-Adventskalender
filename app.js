@@ -37,11 +37,12 @@ function toast(t, bad) {
 const act = async (fn, ok) => { try { const r = await fn(); if (ok) toast(ok); return r; } catch (e) { toast(e.message, true); } };
 const cur = () => esc(S.currency);
 const coin = () => `<img class="coin" src="${esc(S.image)}" alt="${cur()}">`;
+const ci = () => `<img class="ci" src="${esc(S.image)}" alt="${cur()}" title="${cur()}">`;
 const fmt = t => new Date(t).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
 async function load() {
   S = await api('state'); const m = await api('me'); ME = m.me; ADM = m.admin;
   $('#logoCoin').innerHTML = coin();
-  $('#chip').innerHTML = ME ? `${esc(ME.name)} · <b style="color:var(--gold)">${ME.coins}</b> ${cur()}` : (ADM ? 'Admin: ' + esc(ADM) : '');
+  $('#chip').innerHTML = ME ? `${esc(ME.name)} · <b style="color:var(--gold)">${ME.coins}</b>${ci()}` : (ADM ? 'Admin: ' + esc(ADM) : '');
   $('#out').classList.toggle('hide', !ME && !ADM); soc();
 }
 function soc() {
@@ -116,7 +117,7 @@ function vShop(a) {
   const items = S.shop.filter(s => cat(s) === shopTab);
   const pic = s => { const u = cat(s) === 'karten' ? cardImg(s.name) : ''; return u ? `<img class="cardimg r-${rarity(s.name)}" src="${u}" alt="">` : ''; };
   const act2 = s => cat(s) === 'karten' && own.has(s.id) ? '<b style="color:var(--gold)">✓ Im Besitz</b>' : `<button data-i="${s.id}" ${ME.coins < s.price ? 'disabled' : ''}>Kaufen</button>`;
-  a.innerHTML = `<div class="box"><h2>${shopTab === 'karten' ? '🐾 Sammelkarten' : '🛒 Coinshop'}</h2><p>Dein Guthaben: <b>${ME.coins}</b> ${cur()}</p>${tabs}${prog}${items.map(s => `<div class="row"><span style="display:flex;align-items:center;gap:12px">${pic(s)}<span>${esc(s.icon)} ${esc(s.name)}</span></span><span><b>${s.price}</b> ${cur()} ${act2(s)}</span></div>`).join('') || 'Hier gibt es noch nichts.'}</div><button class="ghost" id="bk">← Zurück</button>`; bk();
+  a.innerHTML = `<div class="box"><h2>${shopTab === 'karten' ? '🐾 Sammelkarten' : '🛒 Coinshop'}</h2><p>Dein Guthaben: <b>${ME.coins}</b>${ci()}</p>${tabs}${prog}${items.map(s => `<div class="row"><span style="display:flex;align-items:center;gap:12px">${pic(s)}<span>${esc(s.icon)} ${esc(s.name)}</span></span><span><b>${s.price}</b>${ci()} ${act2(s)}</span></div>`).join('') || 'Hier gibt es noch nichts.'}</div><button class="ghost" id="bk">← Zurück</button>`; bk();
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { shopTab = b.dataset.tab; vShop(a); });
   document.querySelectorAll('[data-i]').forEach(b => b.onclick = async () => { const s = S.shop.find(x => x.id == b.dataset.i); if (!confirm(`${s.name} für ${s.price} ${S.currency} kaufen?`)) return;
     const r = await act(() => api('buy', { id: s.id })); if (r) { await render(); toast('✅ Gekauft! Ein Admin meldet sich bei dir.'); } });
