@@ -104,6 +104,15 @@ function vAcc(a) {
   a.innerHTML = `<div class="box" style="text-align:center"><h2>👤 ${esc(ME.name)}</h2><div style="font-size:2.6rem;color:var(--gold)">${coin()} ${ME.coins}</div><div>${cur()}</div><p>Geöffnete Türchen: ${ME.doors.length} / 24</p></div>
   <div class="box"><h2>Verlauf</h2>${ME.history.length ? ME.history.map(h => `<div class="row"><span>${esc(h.reason)}<br><small>${fmt(h.at)}</small></span><b style="color:${h.delta > 0 ? '#8be28b' : '#ff9b9b'}">${h.delta > 0 ? '+' : ''}${h.delta}</b></div>`).join('') : 'Noch keine Einträge.'}</div><button class="ghost" id="bk">← Zurück</button>`; bk();
 }
+function dropMsg(code, max, exp) {
+  const until = exp ? ' Nur bis ' + new Date(exp).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr!' : '';
+  const who = max > 1 ? `Die ersten ${max} Personen gewinnen!` : 'Nur der Schnellste gewinnt!';
+  return `🎁 COINDROP! ${who}${until}\nCode: ${code}\n👉 ${location.origin}${location.pathname} → „Gutschein einlösen“`;
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); toast('Kopiert ✓'); }
+  catch (_) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); toast('Kopiert ✓'); } catch (e) { toast('Bitte manuell kopieren', true); } a.remove(); }
+}
 async function vMod(a) {
   const D = await api('admin/data'), L = D.cfg.links, shop = S.shop.map(s => ({ ...s }));
   const rows = () => shop.map((s, i) => `<div class="grid2 srow" data-row="${i}"><div style="display:flex;gap:6px;align-items:center"><span data-hd title="Gedrückt halten und ziehen" style="cursor:grab;font-size:1.5rem;padding:0 6px;user-select:none">☰</span><button class="ghost" data-mv="${i}:-1">▲</button><button class="ghost" data-mv="${i}:1">▼</button></div><input data-si="${i}" data-f="icon" value="${esc(s.icon)}" maxlength="8"><input data-si="${i}" data-f="name" value="${esc(s.name)}" maxlength="60"><input data-si="${i}" data-f="price" type="number" min="0" value="${s.price}"><button class="ghost" data-sd="${i}">Löschen</button></div>`).join('');
@@ -116,11 +125,11 @@ async function vMod(a) {
   <label style="display:inline"><input type="checkbox" id="ts" style="width:auto" ${D.cfg.test ? 'checked' : ''}> Testmodus (alle Türchen offen)</label><br><br><button id="cs">Einstellungen speichern</button></div>
   <div class="box"><h2>👥 Nutzer (${D.users})</h2><div class="grid2"><div><label>Nutzername</label><input id="un" maxlength="25"></div><div><label>Coins (+/−)</label><input id="ua" type="number"></div><div><label>Grund</label><input id="ur" maxlength="80" value="Bonus"></div></div><br><button id="ug">Coins buchen</button>
   <h3>Top 15</h3>${D.top.map(t => `<div class="row"><span>${esc(t.name)}</span><b>${t.coins}</b></div>`).join('') || 'Noch keine Nutzer.'}</div>
-  <div class="box"><h2>Codes</h2>${D.codes.map(c => `<div class="row"><span><b>${esc(c.code)}</b> · ${c.value} · ${c.used}/${c.max}<br><small>${c.expires ? 'bis ' + fmt(c.expires) : 'unbegrenzt'}${c.first ? ' · Erster: ' + esc(c.first) : ''}</small></span><button class="ghost" data-del="${esc(c.code)}">Löschen</button></div>`).join('') || 'Noch keine Codes.'}</div>
+  <div class="box"><h2>Codes</h2>${D.codes.map(c => `<div class="row"><span><b>${esc(c.code)}</b> · ${c.value} · ${c.used}/${c.max}<br><small>${c.expires ? 'bis ' + fmt(c.expires) : 'unbegrenzt'}${c.first ? ' · Erster: ' + esc(c.first) : ''}</small></span><span><button data-cp="${esc(c.code)}|${c.max}|${c.expires || 0}">Kopieren</button> <button class="ghost" data-del="${esc(c.code)}">Löschen</button></span></div>`).join('') || 'Noch keine Codes.'}</div>
   <div class="box"><h2>Shop-Bestellungen</h2>${D.orders.map(o => `<div class="row"><span>${esc(o.user)}: ${esc(o.item)} (${o.price})<br><small>${fmt(o.at)}</small></span><button class="${o.done ? 'ghost' : ''}" data-od="${o.id}:${o.done ? 0 : 1}">${o.done ? 'Erledigt ✓' : 'Erledigt?'}</button></div>`).join('') || 'Keine Bestellungen.'}</div>
   <button class="ghost" id="bk">← Zurück</button>`; bk();
   const again = async msg => { await render(); if (msg) toast(msg); }, V = id => $(id).value;
-  $('#mk').onclick = async () => { const r = await act(() => api('admin/code', { code: V('#gc'), value: V('#gv'), minutes: +V('#ge'), max: +V('#gm') })); if (r) { await again(); $('#mm').textContent = `✅ ${r.code} (${r.value}) ist live – jetzt in Discord/Stream posten!`; } };
+  $('#mk').onclick = async () => { const mins = +V('#ge') || 0, max = +V('#gm') || 1; const r = await act(() => api('admin/code', { code: V('#gc'), value: V('#gv'), minutes: mins, max })); if (r) { await again(); const msg = dropMsg(r.code, max, mins ? Date.now() + mins * 6e4 : 0); $('#mm').innerHTML = `✅ <b>${esc(r.code)}</b> (${r.value} ${cur()}) ist live. Nachricht zum Posten:<pre id="dm" style="white-space:pre-wrap;background:#2a0810;padding:10px;border-radius:8px;font-weight:normal"></pre><button id="dmc">Nachricht kopieren</button>`; $('#dm').textContent = msg; $('#dmc').onclick = () => copyText(msg); } };
   document.querySelectorAll('[data-h]').forEach(b => b.onclick = async () => { if (await act(() => api('admin/config', { nextHours: +b.dataset.h }), 'Countdown gesetzt ✓')) again(); });
   $('#dvs').onclick = async () => { const values = {}; document.querySelectorAll('[data-dv]').forEach(i => values[i.dataset.dv] = i.value); if (await act(() => api('admin/doors', { values }), 'Türchen gespeichert ✓')) again(); };
   const rd = () => document.querySelectorAll('[data-si]').forEach(i => { const s = shop[i.dataset.si], k = i.dataset.f; s[k] = k === 'price' ? Math.max(0, parseInt(i.value) || 0) : (i.value.trim() || s[k]); });
@@ -140,6 +149,7 @@ async function vMod(a) {
   $('#ss').onclick = async () => { rd(); if (await act(() => api('admin/shop', { items: shop.map(s => ({ id: s.id ?? null, icon: s.icon, name: s.name, price: s.price })) }), 'Shop gespeichert ✓')) again(); };
   $('#cs').onclick = async () => { if (await act(() => api('admin/config', { currency: V('#cn'), year: +V('#cy'), test: $('#ts').checked, links: { discord: V('#ld'), instagram: V('#li'), twitch: V('#lt'), kicktipp: V('#lkt') } }), 'Einstellungen gespeichert ✓')) again(); };
   $('#ug').onclick = async () => { if (await act(() => api('admin/grant', { name: V('#un'), amount: +V('#ua'), reason: V('#ur') }), 'Gebucht ✓')) again(); };
+  document.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => { const q = b.dataset.cp.split('|'); copyText(dropMsg(q[0], +q[1], +q[2])); });
   document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (confirm('Code ' + b.dataset.del + ' löschen?') && await act(() => api('admin/code/delete', { code: b.dataset.del }), 'Gelöscht ✓')) again(); });
   document.querySelectorAll('[data-od]').forEach(b => b.onclick = async () => { const q = b.dataset.od.split(':'); if (await act(() => api('admin/order', { id: +q[0], done: q[1] === '1' }))) again(); });
 }
