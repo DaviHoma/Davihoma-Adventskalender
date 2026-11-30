@@ -226,15 +226,6 @@ function decor() {
     <polygon points="50,0 52.6,5.6 58.6,6.2 54.2,10.2 55.4,16 50,13 44.6,16 45.8,10.2 41.4,6.2 47.4,5.6" fill="#ffd34d"/>
     ${bulbs(['#ff5252', '#ffd34d', '#6ec1ff', '#ff5252', '#ffd34d', '#6ec1ff', '#ff5252', '#ffd34d'], [[42, 44], [58, 40], [34, 72], [66, 70], [50, 78], [24, 110], [76, 108], [50, 112]])}
   </svg>`;
-  const deer = x => `<g transform="translate(${x},0)"><line x1="10" y1="70" x2="2" y2="92" stroke="#6e4526" stroke-width="4" stroke-linecap="round"/><line x1="22" y1="72" x2="20" y2="98" stroke="#6e4526" stroke-width="4" stroke-linecap="round"/><line x1="40" y1="72" x2="52" y2="94" stroke="#6e4526" stroke-width="4" stroke-linecap="round"/><line x1="48" y1="68" x2="64" y2="86" stroke="#6e4526" stroke-width="4" stroke-linecap="round"/>
-    <ellipse cx="32" cy="62" rx="26" ry="13" fill="#9a6538"/><circle cx="6" cy="58" r="4" fill="#fff"/><path d="M52 56 L62 40 L70 46 L60 62Z" fill="#9a6538"/><circle cx="66" cy="42" r="10" fill="#9a6538"/><ellipse cx="75" cy="47" rx="7" ry="5" fill="#b07a49"/><circle cx="80" cy="46" r="3.2" fill="#ff3b3b"/><circle cx="68" cy="38" r="1.7" fill="#2a0810"/>
-    <path d="M62 34 L56 20 M58 26 L50 24 M68 33 L74 18 M71 25 L79 22" stroke="#5a3a1e" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M58 34 L52 30 L60 30Z" fill="#b07a49"/></g>`;
-  const sleigh = `<svg viewBox="0 0 330 112" aria-hidden="true">${deer(4)}${deer(96)}
-    <path d="M156 66 Q168 64 188 66" stroke="#d9a21b" stroke-width="2" fill="none"/><path d="M64 66 Q80 62 100 64" stroke="#d9a21b" stroke-width="2" fill="none"/>
-    <path d="M190 72 Q186 52 196 48 L304 48 Q312 48 308 62 Q302 84 272 86 L206 86 Q192 86 190 72Z" fill="#c0272d"/><path d="M196 54 L306 54" stroke="#ffd34d" stroke-width="3"/>
-    <path d="M184 98 Q200 102 290 98 Q312 96 318 80" stroke="#d9a21b" stroke-width="4.5" fill="none" stroke-linecap="round"/><line x1="214" y1="86" x2="214" y2="97" stroke="#d9a21b" stroke-width="3"/><line x1="268" y1="86" x2="268" y2="98" stroke="#d9a21b" stroke-width="3"/>
-    <rect x="264" y="34" width="20" height="16" fill="#3b82f6"/><rect x="272" y="34" width="4" height="16" fill="#ffd34d"/><rect x="284" y="38" width="16" height="12" fill="#22a05a"/><rect x="290" y="38" width="4" height="12" fill="#fff"/>
-    <rect x="222" y="36" width="30" height="20" rx="8" fill="#d62f35"/><circle cx="237" cy="26" r="9" fill="#f6d2b0"/><path d="M228 28 Q237 48 246 28 Q237 34 228 28Z" fill="#fff"/><path d="M227 24 Q232 6 250 14 L246 24Z" fill="#d62f35"/><rect x="227" y="22" width="20" height="5" rx="2" fill="#fff"/><circle cx="251" cy="13" r="3.6" fill="#fff"/></svg>`;
   const santa = `<svg class="santa" viewBox="0 0 110 150" aria-hidden="true">
     <path d="M6 96 Q-6 130 20 138 Q46 142 44 112 Q38 88 6 96Z" fill="#b8844b"/><path d="M8 98 Q26 90 40 102" stroke="#7a5424" stroke-width="3" fill="none"/><circle cx="22" cy="96" r="4" fill="#ffd34d"/>
     <rect x="42" y="120" width="12" height="22" rx="4" fill="#2a1a1a"/><rect x="62" y="120" width="12" height="22" rx="4" fill="#2a1a1a"/><rect x="40" y="136" width="16" height="9" rx="4" fill="#2a1a1a"/><rect x="60" y="136" width="16" height="9" rx="4" fill="#2a1a1a"/>
@@ -249,7 +240,6 @@ function decor() {
     <g fill="#fff" opacity=".9"><circle cx="180" cy="160" r="2"/><circle cx="520" cy="172" r="2.4"/><circle cx="900" cy="164" r="2"/><circle cx="1240" cy="170" r="2.4"/><circle cx="360" cy="150" r="1.6"/><circle cx="1060" cy="152" r="1.6"/></g></svg>
     ${tree(120, 'left:1%;bottom:46px')}${tree(78, 'left:11%;bottom:36px')}${tree(150, 'right:2%;bottom:50px')}${tree(86, 'right:15%;bottom:34px')}${tree(64, 'left:24%;bottom:28px')}${tree(70, 'right:28%;bottom:26px')}${santa}`;
   document.body.appendChild(scene);
-  const fly = document.createElement('div'); fly.id = 'fly'; fly.setAttribute('aria-hidden', 'true'); fly.innerHTML = sleigh; document.body.appendChild(fly);
   const zoo = document.createElement('div'); zoo.id = 'zoo'; zoo.setAttribute('aria-hidden', 'true'); document.body.appendChild(zoo);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || typeof CARD_IMG === 'undefined') return;
   const names = Object.keys(CARD_IMG); let side = 0, g = 0;
