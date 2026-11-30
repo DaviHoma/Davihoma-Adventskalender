@@ -249,13 +249,15 @@ function decor() {
     <g fill="#fff" opacity=".9"><circle cx="180" cy="160" r="2"/><circle cx="520" cy="172" r="2.4"/><circle cx="900" cy="164" r="2"/><circle cx="1240" cy="170" r="2.4"/><circle cx="360" cy="150" r="1.6"/><circle cx="1060" cy="152" r="1.6"/></g></svg>
     ${tree(120, 'left:1%;bottom:46px')}${tree(78, 'left:11%;bottom:36px')}${tree(150, 'right:2%;bottom:50px')}${tree(86, 'right:15%;bottom:34px')}${tree(64, 'left:24%;bottom:28px')}${tree(70, 'right:28%;bottom:26px')}${santa}`;
   document.body.appendChild(scene);
+  const fly = document.createElement('div'); fly.id = 'fly'; fly.setAttribute('aria-hidden', 'true'); fly.innerHTML = sleigh; document.body.appendChild(fly);
   const zoo = document.createElement('div'); zoo.id = 'zoo'; zoo.setAttribute('aria-hidden', 'true'); document.body.appendChild(zoo);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || typeof CARD_IMG === 'undefined') return;
-  const names = Object.keys(CARD_IMG); let side = 0;
+  const names = Object.keys(CARD_IMG); let side = 0, g = 0;
+  const GREET = ['Das Team von Davihoma wünscht eine frohe Weihnachtszeit! 🎄', 'Hab ein paar entspannte Tage, iss viele Kekse und lass es dir gut gehen!', 'Genieße die schönste Zeit des Jahres!', 'Bleib gesund und lass es dir gut gehen!'];
   const pop = () => {
     const n = names[Math.floor(Math.random() * names.length)];
     zoo.className = side++ % 2 ? 'right' : 'left';
-    zoo.innerHTML = `<img src="${CARD_IMG[n]}" alt=""><div class="bubble">Das Team von Davihoma wünscht eine frohe Weihnachtszeit! 🎄</div>`;
+    zoo.innerHTML = `<img src="${CARD_IMG[n]}" alt=""><div class="bubble">${esc(GREET[g++ % GREET.length])}</div>`;
     requestAnimationFrame(() => requestAnimationFrame(() => zoo.classList.add('show')));
     setTimeout(() => zoo.classList.remove('show'), 7500);
     setTimeout(pop, 26000 + Math.random() * 14000);
