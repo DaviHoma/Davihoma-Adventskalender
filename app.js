@@ -194,9 +194,57 @@ const cv = $('#snow'), cx = cv.getContext('2d'), fl = [];
 function rs() { cv.width = innerWidth; cv.height = innerHeight; } rs(); addEventListener('resize', rs);
 for (let i = 0; i < 70; i++) fl.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 3, v: .4 + Math.random() * 1.2 });
 (function a() { cx.clearRect(0, 0, cv.width, cv.height); cx.fillStyle = 'rgba(255,255,255,.8)'; fl.forEach(f => { f.y += f.v; f.x += Math.sin(f.y / 40) * .4; if (f.y > cv.height) { f.y = -5; f.x = Math.random() * cv.width; } cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 7); cx.fill(); }); requestAnimationFrame(a); })();
+// ---------- Weihnachtliche Deko ----------
+function decor() {
+  const bulbs = (cols, n) => cols.map((c, i) => `<circle class="bulb" cx="${n[i][0]}" cy="${n[i][1]}" r="2.8" fill="${c}" style="animation-delay:${(i * .37).toFixed(2)}s"/>`).join('');
+  const tree = (w, pos) => `<svg class="tree" style="${pos};width:${w}px" viewBox="0 0 100 156" aria-hidden="true">
+    <ellipse cx="50" cy="152" rx="34" ry="6" fill="#fff"/><rect x="44" y="128" width="12" height="24" fill="#6b3f1d"/>
+    <polygon points="50,8 78,54 22,54" fill="#1b6638"/><polygon points="50,32 86,88 14,88" fill="#217a46"/><polygon points="50,60 94,132 6,132" fill="#278f52"/>
+    <polygon points="50,8 59,22 55,24 50,20 45,24 41,22" fill="#fff"/><polygon points="50,32 62,50 56,52 50,46 44,52 38,50" fill="#fff"/><polygon points="50,60 68,88 60,90 54,82 46,92 38,88 32,90" fill="#fff"/>
+    <polygon points="50,0 52.6,5.6 58.6,6.2 54.2,10.2 55.4,16 50,13 44.6,16 45.8,10.2 41.4,6.2 47.4,5.6" fill="#ffd34d"/>
+    ${bulbs(['#ff5252', '#ffd34d', '#6ec1ff', '#ff5252', '#ffd34d', '#6ec1ff', '#ff5252', '#ffd34d'], [[42, 44], [58, 40], [34, 72], [66, 70], [50, 78], [24, 110], [76, 108], [50, 112]])}
+  </svg>`;
+  const deer = x => `<g transform="translate(${x},0)"><line x1="10" y1="70" x2="2" y2="92" stroke="#6e4526" stroke-width="4" stroke-linecap="round"/><line x1="22" y1="72" x2="20" y2="98" stroke="#6e4526" stroke-width="4" stroke-linecap="round"/><line x1="40" y1="72" x2="52" y2="94" stroke="#6e4526" stroke-width="4" stroke-linecap="round"/><line x1="48" y1="68" x2="64" y2="86" stroke="#6e4526" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="32" cy="62" rx="26" ry="13" fill="#9a6538"/><circle cx="6" cy="58" r="4" fill="#fff"/><path d="M52 56 L62 40 L70 46 L60 62Z" fill="#9a6538"/><circle cx="66" cy="42" r="10" fill="#9a6538"/><ellipse cx="75" cy="47" rx="7" ry="5" fill="#b07a49"/><circle cx="80" cy="46" r="3.2" fill="#ff3b3b"/><circle cx="68" cy="38" r="1.7" fill="#2a0810"/>
+    <path d="M62 34 L56 20 M58 26 L50 24 M68 33 L74 18 M71 25 L79 22" stroke="#5a3a1e" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M58 34 L52 30 L60 30Z" fill="#b07a49"/></g>`;
+  const sleigh = `<svg viewBox="0 0 330 112" aria-hidden="true">${deer(4)}${deer(96)}
+    <path d="M156 66 Q168 64 188 66" stroke="#d9a21b" stroke-width="2" fill="none"/><path d="M64 66 Q80 62 100 64" stroke="#d9a21b" stroke-width="2" fill="none"/>
+    <path d="M190 72 Q186 52 196 48 L304 48 Q312 48 308 62 Q302 84 272 86 L206 86 Q192 86 190 72Z" fill="#c0272d"/><path d="M196 54 L306 54" stroke="#ffd34d" stroke-width="3"/>
+    <path d="M184 98 Q200 102 290 98 Q312 96 318 80" stroke="#d9a21b" stroke-width="4.5" fill="none" stroke-linecap="round"/><line x1="214" y1="86" x2="214" y2="97" stroke="#d9a21b" stroke-width="3"/><line x1="268" y1="86" x2="268" y2="98" stroke="#d9a21b" stroke-width="3"/>
+    <rect x="264" y="34" width="20" height="16" fill="#3b82f6"/><rect x="272" y="34" width="4" height="16" fill="#ffd34d"/><rect x="284" y="38" width="16" height="12" fill="#22a05a"/><rect x="290" y="38" width="4" height="12" fill="#fff"/>
+    <rect x="222" y="36" width="30" height="20" rx="8" fill="#d62f35"/><circle cx="237" cy="26" r="9" fill="#f6d2b0"/><path d="M228 28 Q237 48 246 28 Q237 34 228 28Z" fill="#fff"/><path d="M227 24 Q232 6 250 14 L246 24Z" fill="#d62f35"/><rect x="227" y="22" width="20" height="5" rx="2" fill="#fff"/><circle cx="251" cy="13" r="3.6" fill="#fff"/></svg>`;
+  const santa = `<svg class="santa" viewBox="0 0 110 150" aria-hidden="true">
+    <path d="M6 96 Q-6 130 20 138 Q46 142 44 112 Q38 88 6 96Z" fill="#b8844b"/><path d="M8 98 Q26 90 40 102" stroke="#7a5424" stroke-width="3" fill="none"/><circle cx="22" cy="96" r="4" fill="#ffd34d"/>
+    <rect x="42" y="120" width="12" height="22" rx="4" fill="#2a1a1a"/><rect x="62" y="120" width="12" height="22" rx="4" fill="#2a1a1a"/><rect x="40" y="136" width="16" height="9" rx="4" fill="#2a1a1a"/><rect x="60" y="136" width="16" height="9" rx="4" fill="#2a1a1a"/>
+    <rect x="42" y="96" width="32" height="30" rx="6" fill="#c0272d"/><rect x="36" y="56" width="44" height="52" rx="14" fill="#d62f35"/><rect x="36" y="98" width="44" height="9" rx="4" fill="#fff"/><rect x="36" y="80" width="44" height="8" fill="#2a1a1a"/><rect x="52" y="78" width="12" height="12" rx="2" fill="#ffd34d"/>
+    <rect x="26" y="62" width="14" height="38" rx="7" fill="#d62f35"/><circle cx="33" cy="102" r="6" fill="#fff"/>
+    <g class="wave"><rect x="76" y="58" width="14" height="36" rx="7" fill="#d62f35" transform="rotate(-38 82 62)"/><circle cx="96" cy="52" r="6.5" fill="#fff"/></g>
+    <circle cx="58" cy="42" r="14" fill="#f6d2b0"/><path d="M44 44 Q58 84 72 44 Q58 58 44 44Z" fill="#fff"/><path d="M50 46 Q58 42 66 46 Q58 51 50 46Z" fill="#fff"/><circle cx="58" cy="44" r="3" fill="#f2a28a"/><circle cx="53" cy="38" r="1.7" fill="#2a0810"/><circle cx="63" cy="38" r="1.7" fill="#2a0810"/>
+    <path d="M43 36 Q46 8 74 22 L72 34Z" fill="#d62f35"/><rect x="42" y="32" width="32" height="7" rx="3.5" fill="#fff"/><circle cx="76" cy="21" r="5" fill="#fff"/></svg>`;
+  const scene = document.createElement('div'); scene.id = 'scene'; scene.setAttribute('aria-hidden', 'true');
+  scene.innerHTML = `<svg class="hill" viewBox="0 0 1440 200" preserveAspectRatio="none"><defs><linearGradient id="sn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfe0f2"/></linearGradient></defs>
+    <path d="M0 96 C220 50 430 112 680 78 S1120 40 1440 90 L1440 200 L0 200Z" fill="#c9d9ec"/><path d="M0 134 C250 96 500 154 740 124 S1200 96 1440 130 L1440 200 L0 200Z" fill="url(#sn)"/>
+    <g fill="#fff" opacity=".9"><circle cx="180" cy="160" r="2"/><circle cx="520" cy="172" r="2.4"/><circle cx="900" cy="164" r="2"/><circle cx="1240" cy="170" r="2.4"/><circle cx="360" cy="150" r="1.6"/><circle cx="1060" cy="152" r="1.6"/></g></svg>
+    ${tree(120, 'left:1%;bottom:46px')}${tree(78, 'left:11%;bottom:36px')}${tree(150, 'right:2%;bottom:50px')}${tree(86, 'right:15%;bottom:34px')}${tree(64, 'left:24%;bottom:28px')}${tree(70, 'right:28%;bottom:26px')}${santa}`;
+  document.body.appendChild(scene);
+  const fly = document.createElement('div'); fly.id = 'fly'; fly.setAttribute('aria-hidden', 'true'); fly.innerHTML = sleigh; document.body.appendChild(fly);
+  const zoo = document.createElement('div'); zoo.id = 'zoo'; zoo.setAttribute('aria-hidden', 'true'); document.body.appendChild(zoo);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || typeof CARD_IMG === 'undefined') return;
+  const names = Object.keys(CARD_IMG); let side = 0;
+  const pop = () => {
+    const n = names[Math.floor(Math.random() * names.length)];
+    zoo.className = side++ % 2 ? 'right' : 'left';
+    zoo.innerHTML = `<img src="${CARD_IMG[n]}" alt=""><div class="bubble">Das Team von Davihoma wünscht eine frohe Weihnachtszeit! 🎄</div>`;
+    requestAnimationFrame(() => requestAnimationFrame(() => zoo.classList.add('show')));
+    setTimeout(() => zoo.classList.remove('show'), 7500);
+    setTimeout(pop, 26000 + Math.random() * 14000);
+  };
+  setTimeout(pop, 5000);
+}
 function showErr(e) {
   const m = (e && e.message) ? e.message : String(e);
   $('#app').innerHTML = `<div class="box" style="max-width:640px;margin:30px auto"><h2>⚠️ Verbindung fehlgeschlagen</h2><p>Die Seite kann die Datenbank nicht erreichen. Fehlermeldung:</p><p style="background:#2a0810;padding:10px;border-radius:8px;word-break:break-word">${esc(m)}</p><p class="note">Bitte mache einen Screenshot dieser Meldung. Häufige Ursachen: Die Datei setup.sql wurde in Supabase noch nicht ausgeführt, oder die Zugangsdaten in config.js stimmen nicht.</p></div>`;
 }
+decor();
 render().then(() => { skew = S.serverTime - Date.now(); }).catch(showErr);
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_IN' && !ME) render(); if (ev === 'SIGNED_OUT') { ME = null; ADM = null; view = 'home'; render(); } });
