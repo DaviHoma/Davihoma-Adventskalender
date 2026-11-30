@@ -1,7 +1,7 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let S = null, ME = null, ADM = null, view = 'home', drag = null, showHist = false;
+let showRoles = false, S = null, ME = null, ADM = null, view = 'home', drag = null, showHist = false;
 const sb = window.supabase.createClient(window.DHC_CONFIG.url, window.DHC_CONFIG.anonKey);
 async function rpc(fn, args) {
   const { data, error } = await sb.rpc(fn, args || {});
@@ -26,6 +26,10 @@ async function api(p, body) {
     case 'admin/users': return rpc('admin_users', { p_q: body.q || '' });
     case 'admin/refund': return rpc('admin_refund_order', { p_id: body.id });
     case 'admin/setcoins': return rpc('admin_set_coins', { p_name: body.name, p_coins: body.coins, p_reason: body.reason });
+    case 'discord': return rpc('set_discord', { p_discord: body.name });
+    case 'admin/rewards': return rpc('admin_save_rewards', { p_items: body.items });
+    case 'admin/roles': return rpc('admin_role_queue', { p_all: !!body.all });
+    case 'admin/role': return rpc('admin_mark_role', { p_name: body.name, p_reward_id: body.id, p_done: !!body.done });
     case 'admin/grant': return rpc('admin_grant', { p_name: body.name, p_amount: body.amount, p_reason: body.reason });
   }
   throw new Error('Unbekannte Anfrage');
@@ -103,17 +107,23 @@ const CARD_IMG = {"Pinguin-Kuschelfreund": "data:image/png;base64,iVBORw0KGgoAAA
 const cardImg = n => { const k = Object.keys(CARD_IMG).find(x => String(n).startsWith(x)); return k ? CARD_IMG[k] : ''; };
 const rarity = n => /\(Silber\)/.test(n) ? 'silber' : /\(Gold\)/.test(n) ? 'gold' : 'bronze';
 let shopTab = 'shop';
+function rewardsHtml(n) {
+  const R = S.rewards || []; if (!R.length) return '';
+  const got = new Set(ME.roles || []);
+  return `<div style="margin:14px 0 6px;text-align:left"><b>🏅 Belohnungen (Discord-Rollen)</b>${R.map(r => { const ok = n >= r.need, pct = Math.min(100, 100 * n / r.need);
+    return `<div class="row" style="border-bottom:0;padding-bottom:2px"><span>${ok ? '✅' : '🔒'} <b>${r.need} ${r.need === 1 ? 'Tier' : 'Tiere'}</b> – ${esc(r.title)}</span><span style="text-align:right">${ok ? (got.has(r.id) ? '<b style="color:var(--gold)">Rolle vergeben ✓</b>' : 'Rolle folgt im Discord') : `${Math.min(n, r.need)} / ${r.need}`}</span></div>${ok ? '' : `<div style="height:7px;border-radius:5px;background:#2a0810;border:1px solid rgba(246,196,83,.5);margin-bottom:8px"><div style="height:100%;width:${pct}%;background:var(--gold);border-radius:5px"></div></div>`}`; }).join('')}<p class="note">Sobald du ein Ziel erreichst, vergibt ein Admin die Rolle im Discord. Trage dafür unter „Mein Konto“ deinen Discord-Namen ein.</p></div>`;
+}
 function accCards() {
   const cards = S.shop.filter(s => s.category === 'karten'); if (!cards.length) return '';
   const own = new Set(ME.cards || []), mine = cards.filter(s => own.has(s.id));
-  return `<p>Sammelkarten: ${mine.length} / ${cards.length}</p><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${mine.filter(s => cardImg(s.name)).map(s => `<img class="cardimg r-${rarity(s.name)}" title="${esc(s.name)}" src="${cardImg(s.name)}" alt="${esc(s.name)}">`).join('')}</div>`;
+  return `<p>Sammelkarten: ${mine.length} / ${cards.length}</p><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${mine.filter(s => cardImg(s.name)).map(s => `<img class="cardimg r-${rarity(s.name)}" title="${esc(s.name)}" src="${cardImg(s.name)}" alt="${esc(s.name)}">`).join('')}</div>${rewardsHtml(mine.length)}`;
 }
 function vShop(a) {
   const cat = s => s.category || 'shop', cards = S.shop.filter(s => cat(s) === 'karten'), has = cards.length > 0;
   const own = new Set(ME.cards || []), mine = cards.filter(s => own.has(s.id)).length;
   if (!has) shopTab = 'shop';
   const tabs = has ? `<div class="tabs"><button class="${shopTab === 'shop' ? '' : 'ghost'}" data-tab="shop">🛒 Shop</button><button class="${shopTab === 'karten' ? '' : 'ghost'}" data-tab="karten">🐾 Sammelkarten</button></div>` : '';
-  const prog = shopTab === 'karten' ? `<div style="margin:6px 0 12px"><b>Deine Sammlung: ${mine} / ${cards.length}</b><div style="height:10px;border-radius:6px;background:#2a0810;border:1px solid var(--gold);margin-top:6px"><div style="height:100%;width:${100 * mine / cards.length}%;background:var(--gold);border-radius:6px"></div></div><p class="note">Jedes Tier kann nur einmal gekauft werden.</p></div>` : '';
+  const prog = shopTab === 'karten' ? `<div style="margin:6px 0 12px"><b>Deine Sammlung: ${mine} / ${cards.length}</b><div style="height:10px;border-radius:6px;background:#2a0810;border:1px solid var(--gold);margin-top:6px"><div style="height:100%;width:${100 * mine / cards.length}%;background:var(--gold);border-radius:6px"></div></div><p class="note">Jedes Tier kann nur einmal gekauft werden.</p></div>${rewardsHtml(mine)}` : '';
   const items = S.shop.filter(s => cat(s) === shopTab);
   const pic = s => { const u = cat(s) === 'karten' ? cardImg(s.name) : ''; return u ? `<img class="cardimg r-${rarity(s.name)}" src="${u}" alt="">` : ''; };
   const act2 = s => cat(s) === 'karten' && own.has(s.id) ? '<b style="color:var(--gold)">✓ Im Besitz</b>' : `<button data-i="${s.id}" ${ME.coins < s.price ? 'disabled' : ''}>Kaufen</button>`;
@@ -125,7 +135,9 @@ function vShop(a) {
 }
 function vAcc(a) {
   a.innerHTML = `<div class="box" style="text-align:center"><h2>👤 ${esc(ME.name)}</h2><div style="font-size:2.6rem;color:var(--gold)">${coin()} ${ME.coins}</div><div>${cur()}</div><p>Geöffnete Türchen: ${ME.doors.length} / 24</p>${accCards()}</div>
+  <div class="box"><h2>Discord-Name</h2><p class="note" style="margin-top:0">Damit die Admins dir deine Belohnungs-Rolle im Discord geben können. Freiwillig.</p><input id="dn" maxlength="40" value="${esc(ME.discord || '')}" placeholder="Dein Name im Discord-Server"><br><br><button id="dsv">Speichern</button></div>
   <div class="box"><h2>Verlauf</h2>${ME.history.length ? ME.history.map(h => `<div class="row"><span>${esc(h.reason)}<br><small>${fmt(h.at)}</small></span><b style="color:${h.delta > 0 ? '#8be28b' : '#ff9b9b'}">${h.delta > 0 ? '+' : ''}${h.delta}</b></div>`).join('') : 'Noch keine Einträge.'}</div><button class="ghost" id="bk">← Zurück</button>`; bk();
+  $('#dsv').onclick = async () => { if (await act(() => api('discord', { name: $('#dn').value }), 'Discord-Name gespeichert ✓')) await load(); };
 }
 function dropMsg(code, max, exp) {
   const until = exp ? ' Nur bis ' + new Date(exp).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr!' : '';
@@ -137,7 +149,7 @@ async function copyText(t) {
   catch (_) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); toast('Kopiert ✓'); } catch (e) { toast('Bitte manuell kopieren', true); } a.remove(); }
 }
 async function vMod(a) {
-  const D = await api('admin/data'), L = D.cfg.links, shop = S.shop.map(s => ({ ...s }));
+  const D = await api('admin/data'), RQ = await api('admin/roles', { all: showRoles }), L = D.cfg.links, shop = S.shop.map(s => ({ ...s })), rew = (S.rewards || []).map(r => ({ ...r }));
   const rows = () => shop.map((s, i) => `<div class="grid2 srow" data-row="${i}"><div style="display:flex;gap:6px;align-items:center"><span data-hd title="Gedrückt halten und ziehen" style="cursor:grab;font-size:1.5rem;padding:0 6px;user-select:none">☰</span><button class="ghost" data-mv="${i}:-1">▲</button><button class="ghost" data-mv="${i}:1">▼</button></div><input data-si="${i}" data-f="icon" value="${esc(s.icon)}" maxlength="8"><input data-si="${i}" data-f="name" value="${esc(s.name)}" maxlength="60"><input data-si="${i}" data-f="price" type="number" min="0" value="${s.price}"><select data-si="${i}" data-f="category"><option value="shop" ${s.category !== 'karten' ? 'selected' : ''}>Shop</option><option value="karten" ${s.category === 'karten' ? 'selected' : ''}>Sammelkarte</option></select><button class="ghost" data-sd="${i}">Löschen</button><div style="grid-column:1/-1"><textarea data-si="${i}" data-f="info" rows="2" maxlength="500" placeholder="Info für die Community: Was genau ist damit gemeint? (optional)">${esc(s.info || '')}</textarea></div></div>`).join('');
   const openOrders = D.orders.filter(o => !o.done && !o.refunded), histOrders = D.orders.filter(o => o.done || o.refunded);
   const orow = (o, h) => `<div class="row"><span>${esc(o.user)}: ${esc(o.item)} (${o.price})<br><small>${fmt(o.at)}${o.refunded ? ' · ↩ erstattet' : (o.done ? ' · ✓ erledigt' : '')}</small></span><span>${h ? '' : `<button data-od="${o.id}">Erledigt</button> `}${o.refunded ? '' : `<button class="ghost" data-rf="${o.id}|${esc(o.user)}|${o.price}">Erstatten</button>`}</span></div>`;
@@ -148,6 +160,8 @@ async function vMod(a) {
   <div class="box"><h2>⚙️ Einstellungen</h2><div class="grid2"><div><label>Name der Währung</label><input id="cn" value="${esc(D.cfg.currency)}" maxlength="20"></div><div><label>Jahr des Kalenders</label><input id="cy" type="number" value="${D.cfg.year}"></div></div>
   <label>Discord-Einladungslink</label><input id="ld" value="${esc(L.discord)}"><label>Instagram</label><input id="li" value="${esc(L.instagram)}"><label>Twitch</label><input id="lt" value="${esc(L.twitch)}"><label>Kicktipp-Runde</label><input id="lkt" value="${esc(L.kicktipp)}"><p class="note">Nur Adressen mit https://. Leer = Symbol wird ausgeblendet.</p>
   <label style="display:inline"><input type="checkbox" id="ts" style="width:auto" ${D.cfg.test ? 'checked' : ''}> Testmodus (alle Türchen offen)</label><br><br><button id="cs">Einstellungen speichern</button></div>
+  <div class="box"><h2>🏅 Belohnungen (Discord-Rollen)</h2><p class="note">Ab so vielen gesammelten Tieren bekommt eine Person die Rolle. Die Rolle selbst legst du im Discord an.</p><div id="rewrows"></div><br><button class="ghost" id="ra">+ Stufe</button> <button id="rs">Belohnungen speichern</button></div>
+  <div class="box"><h2>🎖️ Rollen vergeben (${RQ.filter(x => !x.granted).length} offen)</h2><p class="note">Diese Personen haben eine Stufe erreicht. Gib ihnen die Rolle im Discord und klicke dann auf „Vergeben“.</p>${RQ.map(x => `<div class="row"><span><b>${esc(x.name)}</b> · ${esc(x.title)} (${x.need} ${x.need === 1 ? 'Tier' : 'Tiere'}, hat ${x.have})<br><small>Discord: ${x.discord ? esc(x.discord) : '– nicht angegeben –'}${x.granted ? ' · ✓ vergeben' : ''}</small></span><button class="${x.granted ? 'ghost' : ''}" data-rg="${esc(x.name)}|${x.reward_id}|${x.granted ? 0 : 1}">${x.granted ? 'Zurücknehmen' : 'Vergeben ✓'}</button></div>`).join('') || 'Noch niemand hat eine Stufe erreicht.'}<br><button class="ghost" id="rh">${showRoles ? 'Nur offene zeigen' : 'Auch vergebene zeigen'}</button></div>
   <div class="box"><h2>👥 Nutzer &amp; Coins (${D.users})</h2><div style="display:flex;gap:8px"><input id="uq" placeholder="Name suchen (leer = Top 15)" maxlength="25"><button id="us" style="white-space:nowrap">Suchen</button></div><div id="ulist" style="margin:10px 0"></div>
   <div class="grid2"><div><label>Nutzername</label><input id="un" maxlength="25"></div><div><label>Betrag / Wert</label><input id="ua" type="number"></div><div><label>Grund</label><input id="ur" maxlength="80" value="Korrektur"></div></div><br>
   <button id="ug">Betrag buchen (+/−)</button> <button class="ghost" id="ust">Coins auf diesen Wert setzen</button>
@@ -177,6 +191,14 @@ async function vMod(a) {
   $('#sp1').onclick = () => { rd(); shop.sort((x, y) => x.price - y.price); redraw(); }; $('#sp2').onclick = () => { rd(); shop.sort((x, y) => y.price - x.price); redraw(); };
   $('#ss').onclick = async () => { rd(); if (await act(() => api('admin/shop', { items: shop.map(s => ({ id: s.id ?? null, icon: s.icon, name: s.name, price: s.price, category: s.category || 'shop', info: s.info || '' })) }), 'Shop gespeichert ✓')) again(); };
   $('#cs').onclick = async () => { if (await act(() => api('admin/config', { currency: V('#cn'), year: +V('#cy'), test: $('#ts').checked, links: { discord: V('#ld'), instagram: V('#li'), twitch: V('#lt'), kicktipp: V('#lkt') } }), 'Einstellungen gespeichert ✓')) again(); };
+  const rrows = () => rew.map((r, i) => `<div class="grid2"><input type="number" min="1" max="100" data-ri="${i}" data-f="need" value="${r.need}" title="Anzahl Tiere"><input data-ri="${i}" data-f="title" maxlength="60" value="${esc(r.title)}" placeholder="Rollenname"><button class="ghost" data-rd="${i}">Löschen</button></div>`).join('');
+  const rrd = () => document.querySelectorAll('[data-ri]').forEach(i => { const r = rew[i.dataset.ri]; if (i.dataset.f === 'need') r.need = parseInt(i.value) || 1; else r.title = i.value.trim() || r.title; });
+  const rredraw = () => { $('#rewrows').innerHTML = rrows(); document.querySelectorAll('[data-rd]').forEach(b => b.onclick = () => { rrd(); rew.splice(b.dataset.rd, 1); rredraw(); }); };
+  rredraw();
+  $('#ra').onclick = () => { rrd(); rew.push({ need: (rew.length ? Math.max(...rew.map(r => r.need)) : 0) + 1, title: 'Neue Rolle' }); rredraw(); };
+  $('#rs').onclick = async () => { rrd(); if (await act(() => api('admin/rewards', { items: rew.map(r => ({ id: r.id ?? null, need: r.need, title: r.title })) }), 'Belohnungen gespeichert ✓')) again(); };
+  $('#rh').onclick = () => { showRoles = !showRoles; again(); };
+  document.querySelectorAll('[data-rg]').forEach(b => b.onclick = async () => { const q = b.dataset.rg.split('|'); if (await act(() => api('admin/role', { name: q[0], id: +q[1], done: q[2] === '1' }), q[2] === '1' ? 'Als vergeben markiert ✓' : 'Zurückgenommen ✓')) again(); });
   const showUsers = list => { $('#ulist').innerHTML = list.map(t => `<div class="row"><span>${esc(t.name)}</span><span><b>${t.coins}</b> <button class="ghost" data-pick="${esc(t.name)}">Wählen</button></span></div>`).join('') || 'Keine Treffer.'; document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { $('#un').value = b.dataset.pick; $('#ua').focus(); }); };
   showUsers(D.top);
   const search = async () => { const r = await act(() => api('admin/users', { q: V('#uq') })); if (r) showUsers(r); };
