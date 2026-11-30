@@ -89,8 +89,8 @@ function tick() {
 setInterval(tick, 1000);
 function vCal(a) {
   const open = new Map(ME.doors.map(d => [d.day, d.value]));
-  a.innerHTML = `<div class="box"><h2>🎁 Adventskalender</h2><p>Jedes Türchen darf einmal geöffnet werden und enthält Coins. ${S.test ? '<b>(Testmodus aktiv)</b>' : 'Türchen öffnen sich ab ihrem Datum im Dezember.'}</p><div class="doors">${Array.from({ length: 24 }, (_, i) => { const d = i + 1, o = open.has(d), ok = S.test || d <= S.unlocked;
-    return `<button class="door ${o ? 'open' : ''} ${!ok && !o ? 'lock' : ''}" data-d="${d}">${o ? '✓<br>' + open.get(d) : d}</button>`; }).join('')}</div></div><button class="ghost" id="bk">← Zurück</button>`; bk();
+  a.innerHTML = `<div class="box"><h2>🎁 Adventskalender</h2><p>Jedes Türchen lässt sich <b>nur an seinem Tag</b> öffnen (deutsche Zeit) und nur einmal pro Person. Verpasste Türchen bleiben zu. ${S.test ? '<b>(Testmodus aktiv)</b>' : ''}</p><div class="doors">${Array.from({ length: 24 }, (_, i) => { const d = i + 1, o = open.has(d), today = !S.test && d === S.unlocked, missed = !o && !S.test && d < S.unlocked || (!o && !S.test && S.unlocked === 99), cls = o ? 'open' : (S.test || today ? '' : 'lock');
+    return `<button class="door ${cls}" data-d="${d}" ${today && !o ? 'style="box-shadow:0 0 14px var(--gold)"' : ''} title="${o ? 'Geöffnet' : today ? 'Heute öffnen!' : missed ? 'Verpasst' : 'Noch verschlossen'}">${o ? '✓<br>' + open.get(d) : missed ? '✗' : d}</button>`; }).join('')}</div></div><button class="ghost" id="bk">← Zurück</button>`; bk();
   document.querySelectorAll('.door').forEach(b => b.onclick = async () => { const d = +b.dataset.d; if (open.has(d)) return;
     const r = await act(() => api('door', { day: d })); if (r) { await render(); toast(`🎉 Türchen ${d}: +${r.value} ${S.currency}!`); } });
 }
