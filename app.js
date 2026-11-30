@@ -249,7 +249,6 @@ function decor() {
     <g fill="#fff" opacity=".9"><circle cx="180" cy="160" r="2"/><circle cx="520" cy="172" r="2.4"/><circle cx="900" cy="164" r="2"/><circle cx="1240" cy="170" r="2.4"/><circle cx="360" cy="150" r="1.6"/><circle cx="1060" cy="152" r="1.6"/></g></svg>
     ${tree(120, 'left:1%;bottom:46px')}${tree(78, 'left:11%;bottom:36px')}${tree(150, 'right:2%;bottom:50px')}${tree(86, 'right:15%;bottom:34px')}${tree(64, 'left:24%;bottom:28px')}${tree(70, 'right:28%;bottom:26px')}${santa}`;
   document.body.appendChild(scene);
-  const fly = document.createElement('div'); fly.id = 'fly'; fly.setAttribute('aria-hidden', 'true'); fly.innerHTML = sleigh; document.body.appendChild(fly);
   const zoo = document.createElement('div'); zoo.id = 'zoo'; zoo.setAttribute('aria-hidden', 'true'); document.body.appendChild(zoo);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || typeof CARD_IMG === 'undefined') return;
   const names = Object.keys(CARD_IMG); let side = 0;
