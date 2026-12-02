@@ -39,6 +39,8 @@ async function api(p, body) {
     case 'admin/wpclean': return rpc('admin_wp_clean');
     case 'admin/wpcfg': return rpc('admin_wp_config', { p_cfg: { item: body.item, open: body.open, release: body.release } });
     case 'admin/wpdel': return rpc('admin_wp_delete', { p_id: body.id });
+    case 'admin/udetail': return rpc('admin_user_detail', { p_name: body.name });
+    case 'admin/ledger': return rpc('admin_ledger', { p_q: body.q || '', p_only_plus: !!body.plus });
     case 'admin/grant': return rpc('admin_grant', { p_name: body.name, p_amount: body.amount, p_reason: body.reason });
   }
   throw new Error('Unbekannte Anfrage');
@@ -212,6 +214,8 @@ async function vMod(a) {
   <p class="note">„Buchen“ addiert oder zieht ab (z. B. −500 bei einem Fehlkauf). „Setzen“ legt den Stand genau auf den Wert fest. Alles wird im Verlauf der Person eingetragen.</p></div>
   <div class="box"><h2>Codes</h2>${D.codes.map(c => `<div class="row"><span><b>${esc(c.code)}</b> · ${c.value} · ${c.used}/${c.max}<br><small>${c.expires ? 'bis ' + fmt(c.expires) : 'unbegrenzt'}${c.first ? ' · Erster: ' + esc(c.first) : ''}</small></span><span><button data-cp="${esc(c.code)}|${c.max}|${c.expires || 0}">Kopieren</button> <button class="ghost" data-del="${esc(c.code)}">Löschen</button></span></div>`).join('') || 'Noch keine Codes.'}</div>
   <div class="box"><h2>Shop-Bestellungen (${openOrders.length} offen)</h2>${openOrders.map(o => orow(o, false)).join('') || 'Keine offenen Bestellungen. 🎉'}<br><button class="ghost" id="hist">${showHist ? 'Erledigte ausblenden' : 'Erledigte anzeigen (' + histOrders.length + ')'}</button>${showHist ? histOrders.map(o => orow(o, true)).join('') : ''}</div>
+  <div class="box"><h2>📒 Coin-Protokoll</h2><p class="note">Wer hat wann wie viele Coins bekommen oder ausgegeben? Suche nach Name oder Grund (z. B. „Türchen“, „Code“).</p><div style="display:flex;gap:8px"><input id="lq" placeholder="Name oder Grund (leer = alle)" maxlength="40"><button id="lb" style="white-space:nowrap">Anzeigen</button></div><label style="display:inline"><input type="checkbox" id="lp" style="width:auto"> nur erhaltene Coins</label><div id="llist" style="max-height:420px;overflow:auto;margin-top:8px"></div></div>
+  <div class="box" id="udet" style="display:none"></div>
   <div class="box" id="wpadm"></div>
   <button class="ghost" id="bk">← Zurück</button>`; bk(); wpAdmin($('#wpadm'), shop).catch(e => { $('#wpadm').innerHTML = '<p class="note">Wallpaper-Bereich: ' + esc(e.message) + ' (update_wallpaper.sql schon ausgeführt?)</p>'; });
   const again = async msg => { await render(); if (msg) toast(msg); }, V = id => $(id).value;
@@ -244,8 +248,12 @@ async function vMod(a) {
   $('#rs').onclick = async () => { rrd(); if (await act(() => api('admin/rewards', { items: rew.map(r => ({ id: r.id ?? null, need: r.need, title: r.title })) }), 'Belohnungen gespeichert ✓')) again(); };
   $('#rh').onclick = () => { showRoles = !showRoles; again(); };
   document.querySelectorAll('[data-rg]').forEach(b => b.onclick = async () => { const q = b.dataset.rg.split('|'); if (await act(() => api('admin/role', { name: q[0], id: +q[1], done: q[2] === '1' }), q[2] === '1' ? 'Als vergeben markiert ✓' : 'Zurückgenommen ✓')) again(); });
-  const showUsers = list => { $('#ulist').innerHTML = list.map(t => `<div class="row"><span>${esc(t.name)}</span><span><b>${t.coins}</b> <button class="ghost" data-pick="${esc(t.name)}">Wählen</button></span></div>`).join('') || 'Keine Treffer.'; document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { $('#un').value = b.dataset.pick; $('#ua').focus(); }); };
+  const showUsers = list => { $('#ulist').innerHTML = list.map(t => `<div class="row"><span>${esc(t.name)}</span><span><b>${t.coins}</b> <button class="ghost" data-pick="${esc(t.name)}">Wählen</button> <button data-det="${esc(t.name)}">Details</button></span></div>`).join('') || 'Keine Treffer.'; document.querySelectorAll('[data-det]').forEach(b => b.onclick = () => showDetail(b.dataset.det)); document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { $('#un').value = b.dataset.pick; $('#ua').focus(); }); };
   showUsers(D.top);
+  const lrows = L2 => L2.map(h => `<div class="row"><span>${esc(h.user || '')}${h.user ? ': ' : ''}${esc(h.reason)}<br><small>${fmt(h.at)}</small></span><b style="color:${h.delta < 0 ? '#ff8a80' : 'var(--gold)'}">${h.delta > 0 ? '+' : ''}${h.delta}</b></div>`).join('') || '<p class="note">Keine Einträge.</p>';
+  const showDetail = async name => { const r = await act(() => api('admin/udetail', { name })); if (!r) return; $('#udet').style.display = 'block'; $('#udet').innerHTML = `<h3>${esc(r.name)}</h3><p>Stand: <b>${r.coins}</b>${ci()} · insgesamt erhalten: <b>${r.earned}</b> · ausgegeben: <b>${r.spent}</b> · Karten: ${r.cards}<br><small>Discord: ${esc(r.discord || '–')} · dabei seit ${fmt(r.created)}</small></p><h4>Coin-Verlauf (letzte 300)</h4><div style="max-height:360px;overflow:auto">${lrows(r.ledger)}</div><h4>Bestellungen</h4>${r.orders.map(o => `<div class="row"><span>${esc(o.item)} (${o.price})<br><small>${fmt(o.at)}${o.refunded ? ' · ↩ erstattet' : (o.done ? ' · ✓ erledigt' : ' · offen')}</small></span></div>`).join('') || '<p class="note">Keine.</p>'}`; $('#udet').scrollIntoView({ behavior: 'smooth' }); };
+  const loadLedger = async () => { const r = await act(() => api('admin/ledger', { q: V('#lq'), plus: $('#lp').checked })); if (r) $('#llist').innerHTML = lrows(r); };
+  $('#lb').onclick = loadLedger; $('#lq').onkeydown = e => { if (e.key === 'Enter') loadLedger(); };
   const search = async () => { const r = await act(() => api('admin/users', { q: V('#uq') })); if (r) showUsers(r); };
   $('#us').onclick = search; $('#uq').onkeydown = e => { if (e.key === 'Enter') search(); };
   $('#ust').onclick = async () => { if (!confirm(`Coins von ${V('#un')} auf ${V('#ua')} setzen?`)) return; if (await act(() => api('admin/setcoins', { name: V('#un'), coins: +V('#ua'), reason: V('#ur') }), 'Coins gesetzt ✓')) again(); };
