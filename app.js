@@ -30,6 +30,15 @@ async function api(p, body) {
     case 'admin/rewards': return rpc('admin_save_rewards', { p_items: body.items });
     case 'admin/roles': return rpc('admin_role_queue', { p_all: !!body.all });
     case 'admin/role': return rpc('admin_mark_role', { p_name: body.name, p_reward_id: body.id, p_done: !!body.done });
+    case 'wp/state': return rpc('wp_state');
+    case 'wp/image': return rpc('wp_image');
+    case 'wp/sign': return rpc('wp_sign', { p_text: body.text, p_x: body.x, p_y: body.y, p_size: body.size, p_color: body.color, p_style: body.style });
+    case 'wp/unsign': return rpc('wp_unsign', { p_id: body.id });
+    case 'admin/wp': return rpc('admin_wp_list');
+    case 'admin/wpassets': return rpc('admin_wp_set_assets', { p_clean: body.clean, p_preview: body.preview });
+    case 'admin/wpclean': return rpc('admin_wp_clean');
+    case 'admin/wpcfg': return rpc('admin_wp_config', { p_cfg: { item: body.item, open: body.open, release: body.release } });
+    case 'admin/wpdel': return rpc('admin_wp_delete', { p_id: body.id });
     case 'admin/grant': return rpc('admin_grant', { p_name: body.name, p_amount: body.amount, p_reason: body.reason });
   }
   throw new Error('Unbekannte Anfrage');
@@ -59,11 +68,11 @@ function soc() {
 }
 async function go(v) { view = v; try { await render(); } catch (e) { showErr(e); } }
 async function render() {
-  await load(); const a = $('#app');
-  const needUser = ['cal', 'code', 'shop', 'acc'].includes(view);
+  clearInterval(wpT); await load(); const a = $('#app');
+  const needUser = ['cal', 'code', 'shop', 'acc', 'wp'].includes(view);
   if (view === 'mod' && !ADM) view = 'home';
   if ((needUser && !ME) || (!ME && !ADM)) return vLogin(a);
-  await ({ home: vHome, cal: vCal, code: vCode, shop: vShop, acc: vAcc, mod: vMod }[view] || vHome)(a);
+  await ({ home: vHome, cal: vCal, code: vCode, shop: vShop, wp: vWp, acc: vAcc, mod: vMod }[view] || vHome)(a);
 }
 function bk() { const b = $('#bk'); if (b) b.onclick = () => go('home'); }
 $('#home').onclick = () => go('home');
@@ -78,7 +87,7 @@ function vLogin(a) {
 }
 function vHome(a) {
   a.innerHTML = `<div class="box" style="text-align:center"><h2>⏳ Nächster Coindrop</h2><div id="cd" class="cd"></div><p id="last" style="color:var(--mut)"></p>${S.links.discord ? `<p class="dl">📣 Die Codes erscheinen im <a href="${esc(S.links.discord)}" target="_blank" rel="noopener noreferrer">Discord-Server</a>${S.links.twitch ? ` und live im <a href="${esc(S.links.twitch)}" target="_blank" rel="noopener noreferrer">Twitch-Stream</a>` : ''}.</p>` : ''}</div>
-  <div class="tiles">${ME ? `<div class="tile" data-v="cal"><span class="ic">🎁</span>Adventskalender</div><div class="tile" data-v="code"><span class="ic">🎟️</span>Gutschein einlösen</div><div class="tile" data-v="shop"><span class="ic">🛒</span>Coinshop</div><div class="tile" data-v="acc"><span class="ic">👤</span>Mein Konto</div>` : `<div class="tile" data-v="acc"><span class="ic">👤</span>Als Nutzer anmelden</div>`}${ADM ? '<div class="tile" data-v="mod"><span class="ic">🛠️</span>Admin-Bereich</div>' : ''}</div>`;
+  <div class="tiles">${ME ? `<div class="tile" data-v="cal"><span class="ic">🎁</span>Adventskalender</div><div class="tile" data-v="code"><span class="ic">🎟️</span>Gutschein einlösen</div><div class="tile" data-v="shop"><span class="ic">🛒</span>Coinshop</div><div class="tile" data-v="wp"><span class="ic">🖼️</span>Weihnachtswallpaper</div><div class="tile" data-v="acc"><span class="ic">👤</span>Mein Konto</div>` : `<div class="tile" data-v="acc"><span class="ic">👤</span>Als Nutzer anmelden</div>`}${ADM ? '<div class="tile" data-v="mod"><span class="ic">🛠️</span>Admin-Bereich</div>' : ''}</div>`;
   document.querySelectorAll('.tile').forEach(t => t.onclick = () => go(t.dataset.v));
   $('#last').textContent = S.last ? `Zuletzt am schnellsten: ${S.last.user} (${S.last.value} ${S.currency})` : 'Noch kein Drop eingelöst – sei der Erste!'; tick();
 }
@@ -203,7 +212,8 @@ async function vMod(a) {
   <p class="note">„Buchen“ addiert oder zieht ab (z. B. −500 bei einem Fehlkauf). „Setzen“ legt den Stand genau auf den Wert fest. Alles wird im Verlauf der Person eingetragen.</p></div>
   <div class="box"><h2>Codes</h2>${D.codes.map(c => `<div class="row"><span><b>${esc(c.code)}</b> · ${c.value} · ${c.used}/${c.max}<br><small>${c.expires ? 'bis ' + fmt(c.expires) : 'unbegrenzt'}${c.first ? ' · Erster: ' + esc(c.first) : ''}</small></span><span><button data-cp="${esc(c.code)}|${c.max}|${c.expires || 0}">Kopieren</button> <button class="ghost" data-del="${esc(c.code)}">Löschen</button></span></div>`).join('') || 'Noch keine Codes.'}</div>
   <div class="box"><h2>Shop-Bestellungen (${openOrders.length} offen)</h2>${openOrders.map(o => orow(o, false)).join('') || 'Keine offenen Bestellungen. 🎉'}<br><button class="ghost" id="hist">${showHist ? 'Erledigte ausblenden' : 'Erledigte anzeigen (' + histOrders.length + ')'}</button>${showHist ? histOrders.map(o => orow(o, true)).join('') : ''}</div>
-  <button class="ghost" id="bk">← Zurück</button>`; bk();
+  <div class="box" id="wpadm"></div>
+  <button class="ghost" id="bk">← Zurück</button>`; bk(); wpAdmin($('#wpadm'), shop).catch(e => { $('#wpadm').innerHTML = '<p class="note">Wallpaper-Bereich: ' + esc(e.message) + ' (update_wallpaper.sql schon ausgeführt?)</p>'; });
   const again = async msg => { await render(); if (msg) toast(msg); }, V = id => $(id).value;
   $('#mk').onclick = async () => { const mins = +V('#ge') || 0, max = +V('#gm') || 1; const r = await act(() => api('admin/code', { code: V('#gc'), value: V('#gv'), minutes: mins, max })); if (r) { await again(); const msg = dropMsg(r.code, max, mins ? Date.now() + mins * 6e4 : 0); $('#mm').innerHTML = `✅ <b>${esc(r.code)}</b> (${r.value} ${cur()}) ist live. Nachricht zum Posten:<pre id="dm" style="white-space:pre-wrap;background:#2a0810;padding:10px;border-radius:8px;font-weight:normal"></pre><button id="dmc">Nachricht kopieren</button>`; $('#dm').textContent = msg; $('#dmc').onclick = () => copyText(msg); } };
   document.querySelectorAll('[data-h]').forEach(b => b.onclick = async () => { if (await act(() => api('admin/config', { nextHours: +b.dataset.h }), 'Countdown gesetzt ✓')) again(); });
@@ -332,6 +342,92 @@ function cardCss() {
 function showErr(e) {
   const m = (e && e.message) ? e.message : String(e);
   $('#app').innerHTML = `<div class="box" style="max-width:640px;margin:30px auto"><h2>⚠️ Verbindung fehlgeschlagen</h2><p>Die Seite kann die Datenbank nicht erreichen. Fehlermeldung:</p><p style="background:#2a0810;padding:10px;border-radius:8px;word-break:break-word">${esc(m)}</p><p class="note">Bitte mache einen Screenshot dieser Meldung. Häufige Ursachen: Die Datei setup.sql wurde in Supabase noch nicht ausgeführt, oder die Zugangsdaten in config.js stimmen nicht.</p></div>`;
+}
+// ---------- Weihnachtswallpaper ----------
+let wpT = null;
+const WP = { fonts: { 1: `italic 600 {s}px 'Segoe Script','Brush Script MT','Apple Chancery',cursive`, 2: `800 {s}px 'Trebuchet MS',Arial,sans-serif`, 3: `italic 700 {s}px Georgia,'Times New Roman',serif` }, sizes: { 1: 2.3, 2: 3.2, 3: 4.4 }, colors: ['#ffffff', '#ffd34d', '#111111', '#9fd8ff', '#a8f0b0'], box: { x1: 3, x2: 68, y1: 26, y2: 94 } };
+const wpRot = id => (id % 7) - 3;
+function wpSvg(img, signs, draft) {
+  const t = (s, extra) => `<text x="${s.x}" y="${(s.y * .5625).toFixed(2)}" transform="rotate(${wpRot(s.id || 0)} ${s.x} ${(s.y * .5625).toFixed(2)})" fill="${esc(s.color)}" style="font:${WP.fonts[s.style].replace('{s}', WP.sizes[s.size])};paint-order:stroke;stroke:${s.color === '#111111' ? 'rgba(255,255,255,.45)' : 'rgba(0,0,0,.55)'};stroke-width:.18px" ${extra || ''}>${esc(s.text)}</text>`;
+  return `<svg id="wpsvg" viewBox="0 0 100 56.25" style="width:100%;display:block;border-radius:10px;touch-action:manipulation;-webkit-user-select:none;user-select:none"><image href="${img}" x="0" y="0" width="100" height="56.25" preserveAspectRatio="none"/>${signs.map(s => t(s)).join('')}${draft ? `<rect x="${WP.box.x1}" y="${(WP.box.y1 * .5625).toFixed(2)}" width="${WP.box.x2 - WP.box.x1}" height="${((WP.box.y2 - WP.box.y1) * .5625).toFixed(2)}" fill="none" stroke="#ffd34d" stroke-width=".35" stroke-dasharray="1.2 .8"/>${draft.text ? t({ ...draft, id: 0 }, 'opacity=".9"') : ''}` : ''}</svg>`;
+}
+function wpCompose(imgUrl, signs) {
+  return new Promise((ok, no) => {
+    const im = new Image(); im.onload = () => {
+      const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'), k = c.width / 100;
+      x.drawImage(im, 0, 0); x.textBaseline = 'alphabetic'; x.lineJoin = 'round';
+      signs.forEach(s => { const px = s.x * k, py = s.y * .5625 * k; x.save(); x.translate(px, py); x.rotate(wpRot(s.id) * Math.PI / 180); x.font = WP.fonts[s.style].replace('{s}', (WP.sizes[s.size] * k).toFixed(1)); x.lineWidth = .36 * k; x.strokeStyle = s.color === '#111111' ? 'rgba(255,255,255,.45)' : 'rgba(0,0,0,.55)'; x.strokeText(s.text, 0, 0); x.fillStyle = s.color; x.fillText(s.text, 0, 0); x.restore(); });
+      c.toBlob(b => b ? ok(b) : no(new Error('Bild konnte nicht erstellt werden')), 'image/jpeg', .95);
+    }; im.onerror = () => no(new Error('Bild konnte nicht geladen werden')); im.src = imgUrl;
+  });
+}
+function wpSave(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+async function vWp(a) {
+  let st = await api('wp/state'), img = st.ready ? await api('wp/image') : '', pos = null, form = { text: '', size: 2, color: '#ffffff', style: 1 };
+  if (!st.ready) { a.innerHTML = `<div class="box"><h2>🖼️ Weihnachtswallpaper</h2><p>Das Wallpaper wird gerade vorbereitet. Schau bald wieder vorbei! 🎄</p></div><button class="ghost" id="bk">← Zurück</button>`; bk(); return; }
+  const free = () => st.allowed - st.used, mine = () => st.signs.filter(s => s.mine);
+  const draw = () => {
+    const canEdit = free() > 0 && st.open && !st.released;
+    $('#wpimg').innerHTML = wpSvg(img, st.signs, canEdit ? { text: pos ? form.text : '', x: pos ? pos.x : 0, y: pos ? pos.y : 0, size: form.size, color: form.color, style: form.style } : null);
+    const sv = $('#wpsvg'); if (!sv) return;
+    sv.oncontextmenu = e => e.preventDefault(); sv.ondragstart = e => e.preventDefault();
+    if (free() > 0 && st.open && !st.released) sv.onclick = e => { const r = sv.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width * 100, y = (e.clientY - r.top) / r.height * 100; if (x < WP.box.x1 || x > WP.box.x2 || y < WP.box.y1 || y > WP.box.y2) return toast('Bitte im goldenen Feld klicken.', true); pos = { x: +x.toFixed(2), y: +y.toFixed(2) }; draw(); info(); };
+  };
+  const info = () => { const e = $('#wpbtn'); if (e) e.disabled = !pos || !form.text.trim(); };
+  const panel = () => {
+    const m = mine();
+    let h = '';
+    if (st.released) h = `<p>🎉 Das Wallpaper ist fertig! Du kannst es jetzt herunterladen.</p><button id="wpdl">⬇️ Wallpaper herunterladen</button>`;
+    else if (!st.itemName) h = `<p class="note">Das Verewigen ist noch nicht eingerichtet.</p>`;
+    else if (st.allowed < 1) h = `<p>Mit dem Artikel <b>${esc(st.itemName)}</b> im Coinshop kannst du deinen Namen auf dem Wallpaper verewigen.</p>`;
+    else if (!st.open && !free()) h = '';
+    else if (!st.open) h = `<p>Du hast <b>${free()}</b> von ${st.allowed} Verewigung${st.allowed > 1 ? 'en' : ''} frei. Das Verewigen wird vom Team freigeschaltet, schau bald wieder vorbei! ✍️</p>`;
+    else if (free() > 0) h = `<p>Du hast <b>${free()}</b> von ${st.allowed} Verewigung${st.allowed > 1 ? 'en' : ''} frei. Tippe ins goldene Feld, um die Stelle zu wählen.</p>
+      <label>Dein Text (max. 28 Zeichen)</label><input id="wpt" maxlength="28" value="${esc(form.text)}">
+      <div class="grid2"><div><label>Schrift</label><select id="wps"><option value="1">Schreibschrift</option><option value="2">Fett</option><option value="3">Klassisch</option></select></div><div><label>Größe</label><select id="wpz"><option value="1">Klein</option><option value="2">Mittel</option><option value="3">Groß</option></select></div></div>
+      <label>Farbe</label><div style="display:flex;gap:10px;margin:6px 0 12px">${WP.colors.map(c => `<button class="ghost" data-c="${c}" style="width:38px;height:38px;padding:0;border-radius:50%;background:${c};border:3px solid ${form.color === c ? '#ffd34d' : 'rgba(255,255,255,.3)'}" aria-label="Farbe ${c}"></button>`).join('')}</div>
+      <button id="wpbtn" disabled>✍️ Jetzt verewigen</button><p class="note">Du kannst deine Verewigung später wieder entfernen und neu setzen, solange das Wallpaper nicht fertig ist.</p>`;
+    if (m.length) h += `<h3 style="margin-top:16px">Meine Unterschrift${m.length > 1 ? 'en' : ''}</h3>${m.map(s => `<div class="row"><span>${esc(s.text)}</span>${st.released ? '' : `<button class="ghost" data-rm="${s.id}">Entfernen</button>`}</div>`).join('')}`;
+    $('#wppanel').innerHTML = h;
+    const t = $('#wpt'); if (t) { t.oninput = () => { form.text = t.value; draw(); info(); }; $('#wps').value = form.style; $('#wpz').value = form.size; $('#wps').onchange = e => { form.style = +e.target.value; draw(); }; $('#wpz').onchange = e => { form.size = +e.target.value; draw(); }; }
+    document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { form.color = b.dataset.c; panel(); draw(); info(); });
+    const sb2 = $('#wpbtn'); if (sb2) { info(); sb2.onclick = async () => { sb2.disabled = true; const r = await act(() => api('wp/sign', { text: form.text.trim(), x: pos.x, y: pos.y, size: form.size, color: form.color, style: form.style }), 'Verewigt! 🎄'); if (r) { pos = null; form.text = ''; await refresh(true); } else info(); }; }
+    document.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { if (!confirm('Verewigung wirklich entfernen?')) return; const r = await act(() => api('wp/unsign', { id: +b.dataset.rm }), 'Entfernt.'); if (r) await refresh(true); });
+    const dl = $('#wpdl'); if (dl) dl.onclick = () => act(async () => { dl.disabled = true; try { wpSave(await wpCompose(img, st.signs), 'Davihoma-Weihnachtswallpaper.jpg'); } finally { dl.disabled = false; } });
+  };
+  const refresh = async force => {
+    const n = await api('wp/state'); const ch = n.version !== st.version || n.released !== st.released || n.open !== st.open || n.allowed !== st.allowed || force;
+    if (!ch) return;
+    const needImg = n.version !== st.version || n.released !== st.released; st = n; if (needImg) img = await api('wp/image');
+    if (view !== 'wp') return; draw(); panel();
+  };
+  a.innerHTML = `<div class="box"><h2>🖼️ Weihnachtswallpaper</h2><p class="note">Verewigte Namen erscheinen automatisch für alle, du musst die Seite nicht neu laden.</p><div id="wpimg" oncontextmenu="return false"></div></div><div class="box" id="wppanel"></div><button class="ghost" id="bk">← Zurück</button>`; bk();
+  draw(); panel();
+  clearInterval(wpT); wpT = setInterval(() => { if (view !== 'wp' || document.hidden) return; refresh().catch(() => { }); }, 12000);
+}
+// Admin-Bereich für das Wallpaper
+function wpLoadImg(file) { return new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); ok(im); }; im.onerror = () => no(new Error('Bild konnte nicht gelesen werden')); im.src = u; }); }
+function wpScale(im, w, q, wm) {
+  const k = Math.min(1, w / im.naturalWidth), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); const x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height);
+  if (wm) {
+    x.save(); x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(0, 0, c.width, c.height); x.translate(c.width / 2, c.height / 2); x.rotate(-Math.PI / 9); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    x.font = `900 ${c.width * .2}px Arial,sans-serif`; x.lineWidth = c.width * .012; x.strokeStyle = 'rgba(0,0,0,.6)'; x.strokeText('MUSTER', 0, 0); x.fillStyle = 'rgba(255,255,255,.55)'; x.fillText('MUSTER', 0, 0); x.restore();
+    x.save(); x.font = `700 ${c.width * .03}px Arial,sans-serif`; x.fillStyle = 'rgba(255,255,255,.22)'; x.textAlign = 'center'; for (let yy = c.height * .05; yy < c.height; yy += c.height * .11)for (let xx = c.width * .08; xx < c.width; xx += c.width * .24) { x.save(); x.translate(xx, yy); x.rotate(-.3); x.fillText('MUSTER', 0, 0); x.restore(); } x.restore();
+  }
+  return c.toDataURL('image/jpeg', q);
+}
+async function wpAdmin(box, shop) {
+  const W = await api('admin/wp'), items = shop.filter(s => s.id != null);
+  box.innerHTML = `<h2>🖼️ Weihnachtswallpaper</h2><p class="note">Bild hochladen (JPG/PNG). Nutzer sehen nur eine MUSTER-Vorschau, bis du es als fertig freigibst.</p>
+  <input type="file" id="wpf" accept="image/jpeg,image/png"> <button id="wpup">Bild hochladen</button> <small class="note">${W.ready ? 'Bild vorhanden (Version ' + W.version + ')' : 'Noch kein Bild'}</small>
+  <label>Artikel im Coinshop, der das Verewigen freischaltet</label><select id="wpi"><option value="">– bitte wählen –</option>${items.map(s => `<option value="${s.id}" ${String(s.id) === String(W.item) ? 'selected' : ''}>${esc(s.icon || '')} ${esc(s.name)}</option>`).join('')}</select>
+  <p><label style="display:inline"><input type="checkbox" id="wpo" style="width:auto" ${W.open ? 'checked' : ''}> Verewigen freischalten</label><br><label style="display:inline"><input type="checkbox" id="wpr" style="width:auto" ${W.released ? 'checked' : ''}> Wallpaper fertig (Download für Käufer freigeben, Verewigen gesperrt)</label></p>
+  <button id="wpsv">Wallpaper-Einstellungen speichern</button> <button class="ghost" id="wpfin" ${W.ready ? '' : 'disabled'}>Aktuelle Version herunterladen</button>
+  <h3 style="margin-top:14px">Verewigungen (${W.signs.length})</h3>${W.signs.map(s => `<div class="row"><span>${esc(s.text)} <small class="note">(${esc(s.user)})</small></span><button class="ghost" data-wd="${s.id}">Löschen</button></div>`).join('') || '<p class="note">Noch keine.</p>'}`;
+  $('#wpup').onclick = () => act(async () => { const f = $('#wpf').files[0]; if (!f) throw new Error('Bitte zuerst ein Bild wählen.'); const im = await wpLoadImg(f); await api('admin/wpassets', { clean: wpScale(im, 2048, .92), preview: wpScale(im, 1280, .72, true) }); await wpAdmin(box, shop); }, 'Bild hochgeladen.');
+  $('#wpsv').onclick = () => act(async () => { await api('admin/wpcfg', { item: $('#wpi').value, open: $('#wpo').checked, release: $('#wpr').checked }); await wpAdmin(box, shop); }, 'Gespeichert.');
+  $('#wpfin').onclick = () => act(async () => { const c = await api('admin/wpclean'), st = await api('wp/state'); wpSave(await wpCompose(c, st.signs), 'Davihoma-Weihnachtswallpaper-final.jpg'); });
+  box.querySelectorAll('[data-wd]').forEach(b => b.onclick = () => act(async () => { if (!confirm('Verewigung löschen?')) return; await api('admin/wpdel', { id: +b.dataset.wd }); await wpAdmin(box, shop); }, 'Gelöscht.'));
 }
 cardCss();
 decor();
