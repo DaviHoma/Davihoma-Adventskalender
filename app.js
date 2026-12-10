@@ -80,7 +80,7 @@ async function render() {
   if ((needUser && !ME) || (!ME && !ADM)) return vLogin(a);
   await ({ home: vHome, cal: vCal, code: vCode, shop: vShop, wp: vWp, acc: vAcc, mod: vMod }[view] || vHome)(a);
 }
-const CONTACT_MAIL = ''; // hier die Kontakt-E-Mail eintragen, z. B. 'name@example.de'
+const CONTACT_MAIL = 'davidhoma@gmx.de'; // hier die Kontakt-E-Mail eintragen, z. B. 'name@example.de'
 function vDs(a) {
   const mail = CONTACT_MAIL ? esc(CONTACT_MAIL) : 'über die im Impressum genannte Anschrift';
   a.innerHTML = `<div class="box" style="line-height:1.55"><h2>Datenschutzerklärung</h2>
