@@ -121,10 +121,10 @@ function vLogin(a) {
   $('#tw').onclick = () => act(async () => { const { error } = await sb.auth.signInWithOAuth({ provider: 'twitch', options: { redirectTo: location.origin + location.pathname } }); if (error) throw error; });
 }
 function vHome(a) {
-  a.innerHTML = `<div class="box" style="text-align:center"><h2>⏳ Nächster Coindrop</h2><div id="cd" class="cd"></div><p id="last" style="color:var(--mut)"></p>${S.links.discord ? `<p class="dl">📣 Die Codes erscheinen im <a href="${esc(S.links.discord)}" target="_blank" rel="noopener noreferrer">Discord-Server</a>${S.links.twitch ? ` und live im <a href="${esc(S.links.twitch)}" target="_blank" rel="noopener noreferrer">Twitch-Stream</a>` : ''}.</p>` : ''}</div>
+  a.innerHTML = `<div class="box" style="text-align:center;padding:28px 18px"><p id="last" style="color:var(--gold);font-size:1.5rem;font-weight:bold;margin:6px 0 18px;line-height:1.35"></p>${S.links.discord ? `<p class="dl" style="font-size:1.05rem;margin:0">📣 Die Codes erscheinen im <a href="${esc(S.links.discord)}" target="_blank" rel="noopener noreferrer">Discord-Server</a></p>` : ''}</div>
   <div class="tiles">${ME ? `<div class="tile" data-v="cal"><span class="ic">🎁</span>Adventskalender</div><div class="tile" data-v="code"><span class="ic">🎟️</span>Gutschein einlösen</div><div class="tile" data-v="shop"><span class="ic">🛒</span>Coinshop</div><div class="tile" data-v="wp"><span class="ic">🖼️</span>Weihnachtswallpaper</div><div class="tile" data-v="acc"><span class="ic">👤</span>Mein Konto</div>` : `<div class="tile" data-v="acc"><span class="ic">👤</span>Als Nutzer anmelden</div>`}${ADM ? '<div class="tile" data-v="mod"><span class="ic">🛠️</span>Admin-Bereich</div>' : ''}</div>`;
   document.querySelectorAll('.tile').forEach(t => t.onclick = () => go(t.dataset.v));
-  $('#last').textContent = S.last ? `Zuletzt am schnellsten: ${S.last.user} (${S.last.value} ${S.currency})` : 'Noch kein Drop eingelöst – sei der Erste!'; tick();
+  $('#last').textContent = S.last ? `⚡ Zuletzt am schnellsten: ${S.last.user} (${S.last.value} ${S.currency})` : 'Noch kein Drop eingelöst – sei der Erste!';
 }
 const off = () => 0; let skew = 0;
 function tick() {
