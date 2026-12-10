@@ -95,7 +95,7 @@ function vDs(a) {
   <p><b>Administration:</b> Die Admins des Teams können zur Verwaltung und Missbrauchsprüfung dein Konto, deinen Coin-Verlauf und deine Bestellungen einsehen. Über Aktionen im Admin-Bereich wird ein Protokoll geführt.</p>
   <h3>4. Gespeicherte Daten im Browser</h3><p>Nach der Anmeldung speichert dein Browser technisch notwendige Anmeldedaten (Sitzungs-Token) auf deinem Gerät, damit du angemeldet bleibst. Diese Speicherung ist für die Anmeldung erforderlich. Es werden keine Tracking- oder Werbe-Cookies verwendet und keine Analyse-Dienste eingesetzt.</p>
   <h3>5. Empfänger und eingesetzte Dienste</h3>
-  <p>• <b>Supabase</b> (Supabase Inc.) – Datenbank und Anmeldesystem. Die Daten werden dort in einem Rechenzentrum gespeichert; eine Verarbeitung durch den Anbieter kann auch außerhalb der EU erfolgen.<br>
+  <p>• <b>Supabase</b> (Supabase Inc.) – Datenbank und Anmeldesystem. Die Daten werden in einem Rechenzentrum in Frankfurt am Main (Deutschland, AWS-Region eu-central-1) gespeichert. Da der Anbieter seinen Sitz in den USA hat, kann ein Zugriff durch den Anbieter aus Drittländern nicht völlig ausgeschlossen werden.<br>
   • <b>GitHub Pages</b> (GitHub Inc., Microsoft, USA) – Bereitstellung der Webseite.<br>
   • <b>jsDelivr</b> – Auslieferung einer Programmbibliothek (supabase-js) über ein CDN.<br>
   • <b>Twitch</b> (Twitch Interactive, Inc., Amazon, USA) – Anmeldung. Es gilt zusätzlich die Datenschutzerklärung von Twitch.</p>
