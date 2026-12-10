@@ -41,6 +41,8 @@ async function api(p, body) {
     case 'admin/wpdel': return rpc('admin_wp_delete', { p_id: body.id });
     case 'admin/udetail': return rpc('admin_user_detail', { p_name: body.name });
     case 'admin/ledger': return rpc('admin_ledger', { p_q: body.q || '', p_only_plus: !!body.plus });
+    case 'admin/ping': return rpc('admin_ping');
+    case 'admin/activity': return rpc('admin_activity');
     case 'admin/grant': return rpc('admin_grant', { p_name: body.name, p_amount: body.amount, p_reason: body.reason });
   }
   throw new Error('Unbekannte Anfrage');
@@ -72,10 +74,41 @@ async function go(v) { view = v; try { await render(); } catch (e) { showErr(e);
 async function render() {
   clearInterval(wpT); await load(); const a = $('#app');
   const needUser = ['cal', 'code', 'shop', 'acc', 'wp'].includes(view);
+  if (view === 'imp') return vImp(a);
+  if (view === 'ds') return vDs(a);
   if (view === 'mod' && !ADM) view = 'home';
   if ((needUser && !ME) || (!ME && !ADM)) return vLogin(a);
   await ({ home: vHome, cal: vCal, code: vCode, shop: vShop, wp: vWp, acc: vAcc, mod: vMod }[view] || vHome)(a);
 }
+const CONTACT_MAIL = ''; // hier die Kontakt-E-Mail eintragen, z. B. 'name@example.de'
+function vDs(a) {
+  const mail = CONTACT_MAIL ? esc(CONTACT_MAIL) : 'über die im Impressum genannte Anschrift';
+  a.innerHTML = `<div class="box" style="line-height:1.55"><h2>Datenschutzerklärung</h2>
+  <h3>1. Verantwortlicher</h3><p>Michael Homa, c/o Autorenglück #68303, Albert-Einstein-Straße 47, 02977 Hoyerswerda. Kontakt: ${mail}.</p>
+  <h3>2. Worum es geht</h3><p>Diese Seite ist ein kostenloses Community-Angebot der Twitch-Community von Davihoma (Adventskalender, Coindrops, Coinshop, Sammelkarten, Weihnachtswallpaper). Die Coins sind eine kostenlose Spielwährung ohne Geldwert.</p>
+  <h3>3. Welche Daten wir verarbeiten</h3>
+  <p><b>Beim Aufruf der Seite:</b> Beim Laden der Seite werden technisch bedingt Verbindungsdaten (z. B. IP-Adresse, Datum und Uhrzeit, aufgerufene Datei, Browser) an den Hosting-Anbieter (GitHub Pages) und an das Content-Delivery-Network jsDelivr übermittelt, über das eine Programmbibliothek geladen wird. Ohne diese Verarbeitung kann die Seite nicht ausgeliefert werden. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (sicherer und funktionsfähiger Betrieb).</p>
+  <p><b>Anmeldung über Twitch:</b> Du meldest dich mit deinem Twitch-Konto an. Twitch übermittelt uns dabei deinen Twitch-Anzeigenamen, deine Twitch-Kennung und – je nach deinen Twitch-Einstellungen – deine E-Mail-Adresse und dein Profilbild. Dein Twitch-Passwort erhalten wir nie. Die Seite nutzt davon nur deinen Benutzernamen; die übrigen Daten werden im Anmeldesystem gespeichert, aber nicht angezeigt oder verwendet. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Nutzung des Angebots).</p>
+  <p><b>Dein Konto:</b> Wir speichern deinen Benutzernamen, dein Coin-Guthaben und den Verlauf deiner Coins (z. B. Türchen, eingelöste Codes, Käufe, Erstattungen), deine Bestellungen im Coinshop mit Bearbeitungsstatus, deine geöffneten Türchen, eingelöste Codes, gesammelte Sammelkarten und freiwillig deinen Discord-Namen. Den Discord-Namen nutzen wir nur, um Belohnungen und Rollen zu vergeben. Zur Missbrauchsabwehr zählen wir außerdem Fehlversuche beim Einlösen von Codes. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, für den freiwilligen Discord-Namen Art. 6 Abs. 1 lit. a DSGVO (Einwilligung, jederzeit widerrufbar durch Löschen des Eintrags).</p>
+  <p><b>Weihnachtswallpaper:</b> Wenn du dich auf dem Wallpaper verewigst, wird der von dir eingegebene Text mit seiner Position für alle Besucher der Seite sichtbar und kann im fertigen Bild enthalten sein, das heruntergeladen werden kann. Bitte schreibe dort keine Daten, die du nicht veröffentlichen möchtest. Du kannst deinen Eintrag bis zur Fertigstellung selbst entfernen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. a DSGVO.</p>
+  <p><b>Rangliste und Anzeige:</b> Dein Benutzername kann anderen Besuchern angezeigt werden, zum Beispiel als Erster, der einen Code eingelöst hat.</p>
+  <p><b>Administration:</b> Die Admins des Teams können zur Verwaltung und Missbrauchsprüfung dein Konto, deinen Coin-Verlauf und deine Bestellungen einsehen. Über Aktionen im Admin-Bereich wird ein Protokoll geführt.</p>
+  <h3>4. Gespeicherte Daten im Browser</h3><p>Nach der Anmeldung speichert dein Browser technisch notwendige Anmeldedaten (Sitzungs-Token) auf deinem Gerät, damit du angemeldet bleibst. Diese Speicherung ist für die Anmeldung erforderlich. Es werden keine Tracking- oder Werbe-Cookies verwendet und keine Analyse-Dienste eingesetzt.</p>
+  <h3>5. Empfänger und eingesetzte Dienste</h3>
+  <p>• <b>Supabase</b> (Supabase Inc.) – Datenbank und Anmeldesystem. Die Daten werden dort in einem Rechenzentrum gespeichert; eine Verarbeitung durch den Anbieter kann auch außerhalb der EU erfolgen.<br>
+  • <b>GitHub Pages</b> (GitHub Inc., Microsoft, USA) – Bereitstellung der Webseite.<br>
+  • <b>jsDelivr</b> – Auslieferung einer Programmbibliothek (supabase-js) über ein CDN.<br>
+  • <b>Twitch</b> (Twitch Interactive, Inc., Amazon, USA) – Anmeldung. Es gilt zusätzlich die Datenschutzerklärung von Twitch.</p>
+  <p>Soweit Daten in die USA oder andere Drittländer übermittelt werden, stützt sich dies auf das EU-US Data Privacy Framework oder EU-Standardvertragsklauseln der jeweiligen Anbieter. Mit den Anbietern bestehen die jeweils erforderlichen Verträge zur Auftragsverarbeitung.</p>
+  <h3>6. Speicherdauer</h3><p>Deine Kontodaten speichern wir, solange dein Konto besteht. Auf Wunsch löschen wir dein Konto samt Coins, Verlauf und Bestellungen. Verbindungsdaten bei den Hosting-Anbietern werden nach deren Vorgaben gespeichert. Wir können gesetzliche Aufbewahrungspflichten erfüllen müssen, soweit sie bestehen.</p>
+  <h3>7. Deine Rechte</h3><p>Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21). Eine erteilte Einwilligung kannst du jederzeit mit Wirkung für die Zukunft widerrufen. Wende dich dazu an: ${mail}. Außerdem hast du das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren, z. B. beim Sächsischen Datenschutz- und Transparenzbeauftragten.</p>
+  <h3>8. Pflicht zur Bereitstellung</h3><p>Für die Nutzung der Funktionen (Coins, Adventskalender, Shop) ist die Anmeldung mit Twitch erforderlich. Ohne die genannten Daten ist eine Teilnahme nicht möglich.</p>
+  <p class="note">Stand: Dezember 2026</p></div><button class="ghost" id="bk">← Zurück</button>`; bk();
+}
+function vImp(a) {
+  a.innerHTML = `<div class="box"><h2>Impressum</h2><p><b>Angaben gemäß § 5 DDG</b></p><p>Michael Homa<br>c/o Autorenglück #68303<br>Albert-Einstein-Straße 47<br>02977 Hoyerswerda</p>${CONTACT_MAIL ? `<p>E-Mail: ${esc(CONTACT_MAIL)}</p>` : ''}</div><button class="ghost" id="bk">← Zurück</button>`; bk();
+}
+(function () { const f = document.createElement('div'); f.style.cssText = 'text-align:center;padding:18px 10px 26px;position:relative;z-index:5'; const ls = 'color:inherit;opacity:.75;font-size:.9rem;text-decoration:underline;margin:0 10px'; f.innerHTML = `<a href="#" id="impl" style="${ls}">Impressum</a><a href="#" id="dsl" style="${ls}">Datenschutz</a>`; document.body.appendChild(f); $('#impl').onclick = e => { e.preventDefault(); go('imp'); window.scrollTo(0, 0); }; $('#dsl').onclick = e => { e.preventDefault(); go('ds'); window.scrollTo(0, 0); }; })();
 function bk() { const b = $('#bk'); if (b) b.onclick = () => go('home'); }
 $('#home').onclick = () => go('home');
 $('#out').onclick = async () => { await act(async () => { await sb.auth.signOut(); }); view = 'home'; render(); };
@@ -195,6 +228,7 @@ async function copyText(t) {
   catch (_) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); toast('Kopiert ✓'); } catch (e) { toast('Bitte manuell kopieren', true); } a.remove(); }
 }
 async function vMod(a) {
+  const P = await api('admin/ping').catch(() => ({ owner: false }));
   const D = await api('admin/data'), RQ = await api('admin/roles', { all: showRoles }), L = D.cfg.links, shop = S.shop.map(s => ({ ...s })), rew = (S.rewards || []).map(r => ({ ...r }));
   const rows = () => shop.map((s, i) => `<div class="grid2 srow" data-row="${i}"><div style="display:flex;gap:6px;align-items:center"><span data-hd title="Gedrückt halten und ziehen" style="cursor:grab;font-size:1.5rem;padding:0 6px;user-select:none">☰</span><button class="ghost" data-mv="${i}:-1">▲</button><button class="ghost" data-mv="${i}:1">▼</button></div><input data-si="${i}" data-f="icon" value="${esc(s.icon)}" maxlength="8"><input data-si="${i}" data-f="name" value="${esc(s.name)}" maxlength="60"><input data-si="${i}" data-f="price" type="number" min="0" value="${s.price}"><input data-si="${i}" data-f="stock" type="number" min="0" max="100000" placeholder="Vorrat gesamt" title="Gesamtvorrat für alle zusammen (leer = unbegrenzt). Bisher verkauft: ${s.sold ?? 0}" value="${s.stock ?? ''}"><select data-si="${i}" data-f="category"><option value="shop" ${s.category !== 'karten' ? 'selected' : ''}>Shop</option><option value="karten" ${s.category === 'karten' ? 'selected' : ''}>Sammelkarte</option></select><button class="ghost" data-sd="${i}">Löschen</button><div style="grid-column:1/-1"><textarea data-si="${i}" data-f="info" rows="2" maxlength="500" placeholder="Info für die Community: Was genau ist damit gemeint? (optional)">${esc(s.info || '')}</textarea></div></div>`).join('');
   const openOrders = D.orders.filter(o => !o.done && !o.refunded), histOrders = D.orders.filter(o => o.done || o.refunded);
@@ -216,6 +250,7 @@ async function vMod(a) {
   <div class="box"><h2>Shop-Bestellungen (${openOrders.length} offen)</h2>${openOrders.map(o => orow(o, false)).join('') || 'Keine offenen Bestellungen. 🎉'}<br><button class="ghost" id="hist">${showHist ? 'Erledigte ausblenden' : 'Erledigte anzeigen (' + histOrders.length + ')'}</button>${showHist ? histOrders.map(o => orow(o, true)).join('') : ''}</div>
   <div class="box"><h2>📒 Coin-Protokoll</h2><p class="note">Wer hat wann wie viele Coins bekommen oder ausgegeben? Suche nach Name oder Grund (z. B. „Türchen“, „Code“).</p><div style="display:flex;gap:8px"><input id="lq" placeholder="Name oder Grund (leer = alle)" maxlength="40"><button id="lb" style="white-space:nowrap">Anzeigen</button></div><label style="display:inline"><input type="checkbox" id="lp" style="width:auto"> nur erhaltene Coins</label><div id="llist" style="max-height:420px;overflow:auto;margin-top:8px"></div></div>
   <div class="box" id="udet" style="display:none"></div>
+  ${P.owner ? '<div class="box"><h2>🕵️ Admin-Aktivität (nur für dich sichtbar)</h2><p class="note">Besuche werden erst seit diesem Update gezählt. Einlösungen und Aktionen stammen aus der gesamten bisherigen Zeit.</p><button id="acb">Auswertung laden</button><div id="acl" style="margin-top:10px"></div></div>' : ''}
   <div class="box" id="wpadm"></div>
   <button class="ghost" id="bk">← Zurück</button>`; bk(); wpAdmin($('#wpadm'), shop).catch(e => { $('#wpadm').innerHTML = '<p class="note">Wallpaper-Bereich: ' + esc(e.message) + ' (update_wallpaper.sql schon ausgeführt?)</p>'; });
   const again = async msg => { await render(); if (msg) toast(msg); }, V = id => $(id).value;
@@ -252,6 +287,8 @@ async function vMod(a) {
   showUsers(D.top);
   const lrows = L2 => L2.map(h => `<div class="row"><span>${esc(h.user || '')}${h.user ? ': ' : ''}${esc(h.reason)}<br><small>${fmt(h.at)}</small></span><b style="color:${h.delta < 0 ? '#ff8a80' : 'var(--gold)'}">${h.delta > 0 ? '+' : ''}${h.delta}</b></div>`).join('') || '<p class="note">Keine Einträge.</p>';
   const showDetail = async name => { const r = await act(() => api('admin/udetail', { name })); if (!r) return; $('#udet').style.display = 'block'; $('#udet').innerHTML = `<h3>${esc(r.name)}</h3><p>Stand: <b>${r.coins}</b>${ci()} · insgesamt erhalten: <b>${r.earned}</b> · ausgegeben: <b>${r.spent}</b> · Karten: ${r.cards}<br><small>Discord: ${esc(r.discord || '–')} · dabei seit ${fmt(r.created)}</small></p><h4>Coin-Verlauf (letzte 300)</h4><div style="max-height:360px;overflow:auto">${lrows(r.ledger)}</div><h4>Bestellungen</h4>${r.orders.map(o => `<div class="row"><span>${esc(o.item)} (${o.price})<br><small>${fmt(o.at)}${o.refunded ? ' · ↩ erstattet' : (o.done ? ' · ✓ erledigt' : ' · offen')}</small></span></div>`).join('') || '<p class="note">Keine.</p>'}`; $('#udet').scrollIntoView({ behavior: 'smooth' }); };
+  if (P.owner) $('#acb').onclick = async () => { const r = await act(() => api('admin/activity')); if (!r) return; const dur = s => s < 0 ? 'vor Erstellung' : s < 90 ? s + ' Sek.' : s < 5400 ? Math.round(s / 60) + ' Min.' : (s / 3600).toFixed(1) + ' Std.';
+    $('#acl').innerHTML = `<p class="note">Besuche gezählt seit: ${r.since ? fmt(r.since) : 'noch keine'}</p>` + r.admins.map(x => `<div class="row"><span><b>${esc(x.name)}</b><br><small>Besuche: ${x.visits}${x.last_visit ? ' · zuletzt ' + fmt(x.last_visit) : ''} · Aktionen: ${x.actions} · Codes erstellt: ${x.codes_created}<br>Codes eingelöst: ${x.redeemed} (${x.redeemed_coins} Coins) · davon als Erster: ${x.first_wins}</small></span></div>`).join('') + `<h4>Einlösungen von Admins (neueste zuerst)</h4><div style="max-height:380px;overflow:auto">${r.redemptions.map(y => `<div class="row"><span>${esc(y.name)}: <b>${esc(y.code)}</b> (${y.value})<br><small>${fmt(y.at)} · ${dur(y.secs_after)} nach Erstellung · Platz ${y.rank}</small></span></div>`).join('') || '<p class="note">Keine.</p>'}</div>`; };
   const loadLedger = async () => { const r = await act(() => api('admin/ledger', { q: V('#lq'), plus: $('#lp').checked })); if (r) $('#llist').innerHTML = lrows(r); };
   $('#lb').onclick = loadLedger; $('#lq').onkeydown = e => { if (e.key === 'Enter') loadLedger(); };
   const search = async () => { const r = await act(() => api('admin/users', { q: V('#uq') })); if (r) showUsers(r); };
